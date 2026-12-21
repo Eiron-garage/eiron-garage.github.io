@@ -215,6 +215,34 @@ button.stat:hover{border-color:var(--hazard)}
 .maprow{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .maprow select{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
 input[type=file]{color:var(--muted);font-size:14px}
+.scan{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
+.scan-cam{position:relative;flex:0 0 46%;overflow:hidden;background:#000}
+.scan-cam video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-frame{position:absolute;left:7%;right:7%;top:30%;height:36%;border:3px solid var(--hazard);border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.scan-top{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scan-top .code{background:var(--hazard);color:var(--hazard-ink);font-weight:700;font-size:18px;padding:4px 10px;border-radius:8px}
+.scan-msg{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;font-size:14px;font-weight:500;color:#fff;text-shadow:0 1px 3px #000}
+.scan-msg.bad{color:#ffb4b4}
+.scan-panel{flex:1;overflow-y:auto;background:var(--panel);padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.scan-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scan-row label{font-size:12.5px;color:var(--muted);font-weight:600;min-width:40px}
+.scan-row select{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px}
+.scan .seg button{min-width:38px;padding:6px 9px}
+.scan-brands{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.scan-brands button{flex:none;border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 11px;font-size:13px}
+.scan-brands button[aria-pressed="true"]{background:var(--hazard);color:var(--hazard-ink);border-color:var(--hazard);font-weight:600}
+.scan-card{border:1.5px solid var(--hazard);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--hazard) 7%,var(--panel-2));display:flex;flex-direction:column;gap:8px}
+.sc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sc-sku{font-size:22px;font-weight:600}
+.sc-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sc-name{flex:1;min-width:140px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:16px;color:var(--ink)}
+.scan-manual{display:flex;gap:6px}
+.scan-manual input{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:16px;color:var(--ink)}
+.scan-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;font-size:13px}
+.scan-list li{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
+.scan-list li span:nth-child(2){color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scan-list b{font-family:var(--f-code)}
+#scanCopy{border:0;background:none;color:var(--hazard);font-size:13px;padding:0;margin-inline-start:8px}
 @media (max-width:760px){
   .bar{gap:10px;padding:12px 16px 8px}
   .title h1{font-size:30px}
@@ -265,6 +293,25 @@ input[type=file]{color:var(--muted);font-size:14px}
     <button type="button" id="vDoor">מהכניסה</button>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
+
+  <section class="scan" id="scan" hidden aria-label="סריקה חיה">
+    <div class="scan-cam">
+      <video id="scanVideo" playsinline muted autoplay></video>
+      <div class="scan-frame" id="scanFrame"></div>
+      <div class="scan-top"><span class="code" id="scanLocCode"></span><button type="button" class="btn" id="scanClose">סיום</button></div>
+      <div class="scan-msg" id="scanMsg"></div>
+    </div>
+    <div class="scan-panel">
+      <div class="scan-row"><label for="scanUnit">מדף</label><select id="scanUnit"></select><div class="seg" id="scanLevels"></div></div>
+      <div class="scan-row"><label>תא</label><div class="seg" id="scanSlots"></div></div>
+      <div class="scan-brands" id="scanBrands"></div>
+      <div class="scan-card" id="scanCard"></div>
+      <div class="scan-manual"><input id="scanManual" class="code" placeholder="לא נקרא? הקלידו מק״ט" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="scanManualGo">הוסף</button></div>
+      <h3 style="margin:4px 0 0">נסרקו בסבב הזה: <span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
+      <div id="scanCopyBox"></div>
+      <ul class="scan-list" id="scanList"></ul>
+    </div>
+  </section>
 
   <section class="login" id="login" hidden>
     <form class="login-box" id="loginForm">
@@ -736,6 +783,199 @@ async function addLog(act,sku,info){
   }catch{}
 }
 
+/* ---------- Live scan: the phone camera reads part numbers on the device and adds them straight to the warehouse ---------- */
+const SKU_RULES=[
+  {brand:'MAN',   re:/\b(\d{2})[.\s]?(\d{5})[-\s]?(\d{4})\b/g, fmt:m=>`${m[1]}.${m[2]}-${m[3]}`},
+  {brand:'ISUZU', re:/\b(\d)-(\d{8})-(\d)\b/g, fmt:m=>`${m[1]}-${m[2]}-${m[3]}`},
+  {brand:'JEEP',  re:/\b(\d{8})([A-Z]{2})\b/g, fmt:m=>m[1]+m[2], alt:['JEEP','RAM']},
+  {brand:'HINO',  re:/\b([0-9A-Z]{5})-([0-9A-Z]{4,5})\b/g, fmt:m=>`${m[1]}-${m[2]}`, alt:['HINO','TOYOTA'], need:/\d/},
+  {brand:'IVECO', re:/\b((?:58|50|42|41|29|98|99|93|26|19)\d{6,8})\b/g, fmt:m=>m[1]},
+  {brand:'DAF',   re:/\b(\d{7})\b/g, fmt:m=>m[1], alt:['DAF','IVECO','FIAT']},
+  {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['FIAT','IVECO']},
+];
+const BRAND_SEEN={IVECO:/IVECO/,MAN:/\bMAN\b/,DAF:/\bDAF\b/,JEEP:/JEEP|MOPAR/,RAM:/\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
+// OCR mixes up letters and digits; inside a run that is mostly digits, read them as digits
+function fixDigits(t){
+  return t.toUpperCase().replace(/[A-Z0-9]{6,}/g,w=>{
+    const d=(w.match(/\d/g)||[]).length; if(d<w.length*0.7)return w;
+    return w.replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/G/g,'6');
+  });
+}
+function findSkus(text,brand){
+  const t=fixDigits(text).replace(/[‐‑–—]/g,'-');
+  const word=Object.entries(BRAND_SEEN).find(([,re])=>re.test(t))?.[0];
+  const out=new Map(), used=[];
+  for(const r of SKU_RULES){
+    if(brand!=='AUTO'&&r.brand!==brand&&!(r.alt||[]).includes(brand))continue;
+    r.re.lastIndex=0; let m;
+    while((m=r.re.exec(t))){
+      const s=m.index,e=s+m[0].length;
+      if(used.some(([a,b])=>s<b&&e>a))continue; // a longer pattern already took this text
+      if(r.need&&!r.need.test(m[0]))continue;
+      used.push([s,e]);
+      const b=brand!=='AUTO'?brand:(word&&(word===r.brand||(r.alt||[]).includes(word))?word:r.brand);
+      const sku=r.fmt(m); if(!out.has(sku))out.set(sku,b);
+    }
+  }
+  return [...out].map(([sku,b])=>({sku,brand:b}));
+}
+
+const scan={on:false,stream:null,worker:null,busy:false,timer:null,brand:'AUTO',seen:new Map(),last:null,session:[],wake:null,audio:null};
+try{Object.assign(scan,JSON.parse(store.get('scanPrefs')||'{}'));}catch{}
+if(!scan.loc||!unitById[scan.loc.unit])scan.loc={unit:units[0].id,level:1,slot:0};
+const $s=id=>document.getElementById(id);
+const scanLoc=()=>`${scan.loc.unit}-${scan.loc.level}-${LETTERS[scan.loc.slot]}`;
+function saveScanPrefs(){store.set('scanPrefs',JSON.stringify({loc:scan.loc,brand:scan.brand}));}
+function scanStatus(msg,bad){const el=$s('scanMsg');el.textContent=msg;el.classList.toggle('bad',!!bad);}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s);});}
+
+function renderScanControls(){
+  const u=unitById[scan.loc.unit];
+  scan.loc.level=Math.min(scan.loc.level,u.levels.length); scan.loc.slot=Math.min(scan.loc.slot,u.slots-1);
+  const sel=$s('scanUnit');
+  if(!sel.options.length)sel.innerHTML=units.map(x=>`<option value="${x.id}">${x.id}</option>`).join('');
+  sel.value=scan.loc.unit;
+  $s('scanLevels').innerHTML=u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
+  $s('scanSlots').innerHTML=Array.from({length:u.slots},(_,i)=>`<button type="button" data-sl="${i}" aria-pressed="${scan.loc.slot===i}">${LETTERS[i]}</button>`).join('');
+  $s('scanBrands').innerHTML=[['AUTO','אוטומטי'],...Object.entries(BRANDS).filter(([k])=>k!=='GEN').map(([k,b])=>[k,b.label])]
+    .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
+  $s('scanLocCode').textContent=scanLoc();
+  saveScanPrefs();
+}
+function renderScanCard(){
+  const e=scan.last, card=$s('scanCard');
+  if(!e){card.innerHTML='<p class="hint">מכוונים את המסגרת הצהובה אל המק״ט על המדבקה, ומחזיקים יציב שנייה. כשמק״ט מזוהה, נשמע צפצוף והוא נכנס למערכת.</p>';}
+  else{
+    const it=byKey[e.key];
+    const qty=it?it.qty:e.qty;
+    card.innerHTML=`<div class="sc-top"><span class="pill" ${cssC(e.brand)}>${BRANDS[e.brand]?.label||e.brand}</span><span class="code sc-sku">${esc(e.sku)}</span>
+      <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':'כבר היה במערכת'}</span></div>
+      ${!e.isNew&&e.prevLoc&&e.prevLoc!==e.loc?`<p class="hint">רשום במיקום <span class="code">${e.prevLoc}</span>. <button type="button" class="btn small" data-sc="move">העבר ל־${e.loc}</button></p>`:''}
+      <div class="sc-row"><div class="stepper"><button type="button" data-sc="dec" aria-label="פחות">−</button><input id="scQty" type="number" inputmode="numeric" min="0" value="${qty}" aria-label="כמות"><button type="button" data-sc="inc" aria-label="יותר">+</button></div>
+      <input type="text" id="scName" class="sc-name" placeholder="שם הפריט (לא חובה)" value="${esc(it?.name||'')}"></div>
+      <div class="actions">${e.isNew?'<button type="button" class="btn small danger" data-sc="undo">ביטול, זה לא נכון</button>':''}</div>`;
+  }
+  $s('scanList').innerHTML=scan.session.slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
+  $s('scanCount').textContent=scan.session.length;
+}
+function beep(){
+  try{const a=scan.audio||(scan.audio=new (window.AudioContext||window.webkitAudioContext)());
+    const o=a.createOscillator(),g=a.createGain();o.frequency.value=1250;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);}catch{}
+  try{navigator.vibrate?.(90);}catch{}
+}
+async function openScan(){
+  if(!canWrite){toast('צריך להיכנס עם סיסמת המחסן');return;}
+  $s('scan').hidden=false; renderScanControls(); renderScanCard(); scanStatus('מפעיל מצלמה…');
+  try{scan.audio=scan.audio||new (window.AudioContext||window.webkitAudioContext)();scan.audio.resume?.();}catch{}
+  try{
+    scan.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  }catch(e){scanStatus('אין גישה למצלמה. צריך לאשר לאתר להשתמש במצלמה (בהגדרות הדפדפן) ולנסות שוב.',true);return;}
+  const v=$s('scanVideo'); v.srcObject=scan.stream; await v.play().catch(()=>{});
+  try{const tr=scan.stream.getVideoTracks()[0];const c=tr.getCapabilities?.();if(c?.focusMode?.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch{}
+  try{scan.wake=await navigator.wakeLock?.request('screen');}catch{}
+  if(!scan.worker){
+    scanStatus('טוען את מנוע הקריאה. בפעם הראשונה זה לוקח כמה שניות…');
+    try{
+      if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+      scan.worker=await Tesseract.createWorker('eng',1,{
+        workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+        corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+        langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
+      await scan.worker.setParameters({tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-./ ',tessedit_pageseg_mode:'11'});
+    }catch(e){console.error(e);scanStatus('מנוע הקריאה לא נטען. בדקו את החיבור לאינטרנט ונסו שוב.',true);return;}
+  }
+  scan.on=true; scanStatus('מכוונים את המסגרת אל המק״ט'); loopScan();
+}
+function closeScan(){
+  scan.on=false; clearTimeout(scan.timer);
+  scan.stream?.getTracks().forEach(t=>t.stop()); scan.stream=null;
+  try{scan.wake?.release?.();}catch{} scan.wake=null;
+  $s('scan').hidden=true; renderKeepScroll();
+}
+async function loopScan(){
+  if(!scan.on)return;
+  if(!document.hidden&&!scan.busy){scan.busy=true;try{await readFrame();}catch(e){console.error(e);}scan.busy=false;}
+  scan.timer=setTimeout(loopScan,250);
+}
+const frameCanvas=document.createElement('canvas');
+async function readFrame(){
+  const v=$s('scanVideo'), vw=v.videoWidth, vh=v.videoHeight; if(!vw)return;
+  // read only what is inside the yellow frame (the video is shown with object-fit: cover)
+  const vr=v.getBoundingClientRect(), fr=$s('scanFrame').getBoundingClientRect();
+  const sc=Math.max(vr.width/vw,vr.height/vh), ox=(vr.width-vw*sc)/2, oy=(vr.height-vh*sc)/2;
+  let sx=(fr.left-vr.left-ox)/sc, sy=(fr.top-vr.top-oy)/sc, sw=fr.width/sc, sh=fr.height/sc;
+  sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(vw-sx,sw); sh=Math.min(vh-sy,sh);
+  const k=Math.min(1,1400/sw); frameCanvas.width=Math.round(sw*k); frameCanvas.height=Math.round(sh*k);
+  const g=frameCanvas.getContext('2d',{willReadFrequently:true}); g.filter='grayscale(1) contrast(1.4)';
+  g.drawImage(v,sx,sy,sw,sh,0,0,frameCanvas.width,frameCanvas.height);
+  const {data}=await scan.worker.recognize(frameCanvas,{},{text:true,blocks:true});
+  // drop words that touch the frame's edge: a number cut off by the frame must never be read as a shorter one
+  const W=frameCanvas.width, H=frameCanvas.height, m=Math.max(4,W*0.012), lines=[];
+  for(const bl of data.blocks||[])for(const pa of bl.paragraphs||[])for(const ln of pa.lines||[])
+    lines.push((ln.words||[]).filter(w=>w.bbox.x0>m&&w.bbox.x1<W-m&&w.bbox.y0>2&&w.bbox.y1<H-2).map(w=>w.text).join(' '));
+  const text=data.blocks?lines.join('\n'):(data.text||'');
+  handleScanText(text);
+}
+function handleScanText(text){
+  const now=Date.now(), here=scanLoc();
+  for(const f of findSkus(text,scan.brand)){
+    const k=here+'|'+f.sku, s=scan.seen.get(k)||{hits:0,done:false};
+    s.hits++; s.t=now; scan.seen.set(k,s);
+    if(!s.done&&s.hits>=2){s.done=true;acceptScan(f);} // seen in two frames: a stray misread rarely repeats
+  }
+  for(const [k,s] of scan.seen)if(!s.done&&now-s.t>4000)scan.seen.delete(k);
+}
+async function acceptScan(f,manual){
+  beep();
+  const key=keyOf(f.sku), ex=byKey[key], L={...scan.loc}, loc=scanLoc();
+  const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,prevLoc:ex?.loc||null,qty:ex?ex.qty:1};
+  scan.last=e; scan.session.unshift(e); renderScanCard();
+  scanStatus(`${f.sku} ${ex?'כבר במערכת':'נוסף'} · ${loc}`);
+  if(!ex){
+    try{
+      await db.collection(ITEMS).doc(key).set({sku:f.sku,name:'',brand:f.brand,unit:L.unit,level:L.level,slot:L.slot,qty:1,note:manual?'':'נסרק במצלמה',demo:false,updatedAt:Date.now(),updatedBy:myId});
+      addLog('add',f.sku,`נסרק · ${loc}`);
+    }catch(err){writeFailed(err);}
+  }
+}
+let scanQtyT;
+async function setScanQty(q){
+  const e=scan.last; if(!e)return; q=Math.max(0,Math.round(+q||0)); e.qty=q;
+  $s('scQty').value=q;
+  clearTimeout(scanQtyT); scanQtyT=setTimeout(async()=>{
+    try{await db.collection(ITEMS).doc(e.key).update({qty:q,updatedAt:Date.now(),updatedBy:myId});}catch(err){writeFailed(err);}
+    renderScanCard();
+  },600);
+}
+document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=e.target.value;renderScanControls();});
+document.getElementById('scan').addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.lv){scan.loc.level=+b.dataset.lv;return renderScanControls();}
+  if(b.dataset.sl){scan.loc.slot=+b.dataset.sl;return renderScanControls();}
+  if(b.dataset.br){scan.brand=b.dataset.br;scan.seen.clear();return renderScanControls();}
+  if(b.id==='scanClose')return closeScan();
+  if(b.id==='scanCopy'){
+    if(!scan.session.length){toast('עוד לא נסרק כלום');return;}
+    const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...scan.session.slice().reverse().map(x=>{const it=byKey[x.key];return [x.sku,BRANDS[x.brand]?.label||x.brand,x.loc,it?it.qty:x.qty,it?.name||''].join('\t');})];
+    const txt='רשימת סריקה מהמחסן, לבדיקה:\n'+lines.join('\n');
+    const fallback=()=>{$s('scanCopyBox').innerHTML='<textarea class="cp" id="scanCopyText" readonly style="width:100%;height:90px"></textarea>';const t=$s('scanCopyText');t.value=txt;t.focus();t.select();toast('סמנו את הטקסט והעתיקו');};
+    try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scan.session.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
+    return;
+  }
+  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const b2=findSkus(v,scan.brand)[0]?.brand;return acceptScan({sku:v,brand:scan.brand!=='AUTO'?scan.brand:(b2||'GEN')},true);}
+  const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
+  if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
+  if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
+  if(a==='move'){const L=scan.loc;try{await db.collection(ITEMS).doc(ent.key).update({unit:L.unit,level:L.level,slot:L.slot,updatedAt:Date.now(),updatedBy:myId});addLog('move',ent.sku,`מ־${ent.prevLoc} ל־${ent.loc}`);ent.prevLoc=ent.loc;toast('הועבר');renderScanCard();}catch(err){writeFailed(err);}return;}
+  if(a==='undo'){try{await db.collection(ITEMS).doc(ent.key).delete();}catch(err){writeFailed(err);}
+    scan.session.shift(); scan.seen.delete(ent.loc+'|'+ent.sku); scan.last=null; renderScanCard(); scanStatus('בוטל');}
+});
+document.getElementById('scan').addEventListener('change',async e=>{
+  if(e.target.id==='scQty')return setScanQty(e.target.value);
+  if(e.target.id==='scName'&&scan.last){try{await db.collection(ITEMS).doc(scan.last.key).update({name:e.target.value.trim()});}catch(err){writeFailed(err);}}
+});
+document.getElementById('scanManual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$s('scanManualGo').click();}});
+
 /* ---------- Import from Google Sheets / Excel (CSV) ---------- */
 const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/i],['name','שם / תיאור',/שם|תיאור|name|desc/i],['qty','כמות',/כמות|qty|quant|מלאי|יתרה/i],['brand','יצרן',/יצרן|מותג|brand|make|ספק/i],['loc','מיקום',/מיקום|location|מדף|loc/i]];
 const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i};
@@ -879,7 +1119,7 @@ function homeHTML(){
     <button class="stat bad" data-act="out"><b>${out.length}</b><span>אזלו</span></button>
     <button class="stat warn" data-act="low"><b>${low.length}</b><span>מלאי נמוך</span></button>
   </div>`:(dataProblem?'':'<p class="hint">טוען את המלאי…</p>')}
-  ${edit?`<div class="actions"><button class="btn primary grow" data-act="new">+ הוספת פריט</button><button class="btn" data-act="import">ייבוא מ־Sheets</button>${items.length?'<button class="btn" data-act="csv">ייצוא לאקסל</button>':''}</div>`:''}
+  ${edit?`<button class="btn primary" data-act="scan" style="font-size:17px;padding:14px">📷 סריקה חיה במצלמה</button><div class="actions"><button class="btn grow" data-act="new">+ הוספת פריט</button><button class="btn" data-act="import">ייבוא מ־Sheets</button>${items.length?'<button class="btn" data-act="csv">ייצוא לאקסל</button>':''}</div>`:''}
   ${demo.length?`<div class="note">${demo.length} מהפריטים הם פריטי דוגמה, כדי להראות איך זה עובד. לפני שמזינים את המלאי האמיתי, מוחקים אותם כאן.
     ${edit?`<div><button class="btn small danger${state.demoArm?' armed':''}" data-act="demo" ${state.busy?'disabled':''}>${state.busy?'מוחק…':state.demoArm?`לחץ שוב למחיקת ${demo.length} פריטי הדוגמה`:'מחיקת פריטי הדוגמה'}</button></div>`:''}</div>`:''}
   ${state.loaded&&!items.length?`<div class="note">המחסן עדיין ריק. ${edit?'אפשר להוסיף פריט, לייבא את הרשימה מ־Google Sheets, או לטעון פריטי דוגמה כדי לראות איך זה עובד.':'הפריטים יופיעו כאן ברגע שהמחסנאים יזינו אותם.'}${edit?`<div><button class="btn small" data-act="seed" ${state.busy?'disabled':''}>${state.busy?'טוען…':'טען 100 פריטי דוגמה'}</button></div>`:''}</div>`:''}
@@ -1056,6 +1296,7 @@ body.addEventListener('click',e=>{
   }
   if(t.dataset.sku){const it=byKey[t.dataset.sku]; if(it)selectItem(it); return;}
   if(t.dataset.unit)return selectUnit(unitById[t.dataset.unit]);
+  if(a==='scan')return openScan();
   if(a==='import'){state.imp=state.imp||{};state.view='import';render();body.scrollTop=0;return openPanel();}
   if(a==='doimport')return doImport();
   if(a==='readpaste'){const t=document.getElementById('impPaste').value;if(!t.trim()){toast('לא הודבק כלום');return;}return loadImport(t,'הדבקה מעוזר הספירה');}
