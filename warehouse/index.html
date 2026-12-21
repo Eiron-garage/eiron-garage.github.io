@@ -773,6 +773,12 @@ function impPlan(){
   const ops=[...out.values()];
   return {ops,news:ops.filter(o=>o.isNew).length,upd:ops.filter(o=>!o.isNew).length,noLoc};
 }
+function loadImport(t,name){
+  const rows=parseCSV(t); if(!rows.length){toast('לא נמצאו שורות');return;}
+  const head=rows[0].map(h=>h.trim()), map={};
+  for(const [k,,re] of IMP_FIELDS)map[k]=head.findIndex(h=>re.test(h));
+  state.imp={fileName:name,head,rows:rows.slice(1),map}; renderKeepScroll();
+}
 function importHTML(){
   const im=state.imp;
   let inner='';
@@ -786,8 +792,10 @@ function importHTML(){
   }
   return `<button class="back" data-home>→ חזרה</button>
   <div><p class="eyebrow">ייבוא</p><h2>ייבוא רשימת מלאי</h2>
-  <p class="lead">ב־Google Sheets: קובץ ← הורדה ← CSV. באקסל: שמירה בשם ← CSV. אחר כך בוחרים את הקובץ כאן.</p></div>
-  <div class="field"><label for="impFile">קובץ CSV</label><input type="file" id="impFile" accept=".csv,.tsv,.txt,text/csv"></div>
+  <p class="lead">הכי פשוט מעוזר הספירה: לוחצים שם "העתקה ל־Google Sheets" ומדביקים כאן. אפשר גם לבחור קובץ CSV.</p></div>
+  <div class="field"><label for="impPaste">הדבקה</label><textarea id="impPaste" placeholder="לוחצים כאן לחיצה ארוכה ← הדבק" dir="ltr"></textarea>
+    <button type="button" class="btn" data-act="readpaste">קרא את מה שהודבק</button></div>
+  <div class="field"><label for="impFile">או קובץ CSV</label><input type="file" id="impFile" accept=".csv,.tsv,.txt,text/csv"></div>
   ${im?.fileName?`<p class="hint">${esc(im.fileName)} · ${im.rows?.length||0} שורות</p>`:''}${inner}`;
 }
 async function doImport(){
@@ -1049,6 +1057,7 @@ body.addEventListener('click',e=>{
   if(t.dataset.unit)return selectUnit(unitById[t.dataset.unit]);
   if(a==='import'){state.imp=state.imp||{};state.view='import';render();body.scrollTop=0;return openPanel();}
   if(a==='doimport')return doImport();
+  if(a==='readpaste'){const t=document.getElementById('impPaste').value;if(!t.trim()){toast('לא הודבק כלום');return;}return loadImport(t,'הדבקה מעוזר הספירה');}
   if(a==='seed')return seedDemo();
   if(a==='savename'){const v=document.getElementById('meInput').value.trim();if(v){store.set('warehouseUser',v);myId=v;updateMe();toast('השם נשמר');}return goHome();}
   if(a==='logout'){signOut(fauth);return goHome();}
@@ -1091,10 +1100,7 @@ body.addEventListener('input',e=>{
 body.addEventListener('change',e=>{
   if(e.target.id==='impFile'){
     const f=e.target.files[0]; if(!f)return;
-    f.text().then(t=>{const rows=parseCSV(t); if(!rows.length){toast('הקובץ ריק');return;}
-      const head=rows[0].map(h=>h.trim()), map={};
-      for(const [k,,re] of IMP_FIELDS)map[k]=head.findIndex(h=>re.test(h));
-      state.imp={fileName:f.name,head,rows:rows.slice(1),map}; renderKeepScroll();});
+    f.text().then(t=>loadImport(t,f.name));
     return;
   }
   if(e.target.dataset.map){state.imp.map[e.target.dataset.map]=+e.target.value;return renderKeepScroll();}
