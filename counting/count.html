@@ -383,10 +383,10 @@ async function mergeOne(it,where){
 
 /* ---------- export ---------- */
 function exportRows(){
-  return [...rows].filter(r=>r.sku).sort((a,b)=>locStr(a.unit,a.level,a.slot).localeCompare(locStr(b.unit,b.level,b.slot)));
+  return [...rows].filter(r=>r.sku).sort((a,b)=>locStr(a.unit,a.level,a.slot).localeCompare(locStr(b.unit,b.level,b.slot))||String(a.sku).localeCompare(String(b.sku)));
 }
-const HEAD=['מק"ט','שם','יצרן','מיקום','כמות','יצרן על האריזה'];
-const vals=r=>[r.sku,r.name,BRANDS[r.brand]||'כללי',locStr(r.unit,r.level,r.slot),+r.qty||0,r.maker||''];
+const HEAD=['#','מק"ט','שם','יצרן','מיקום','כמות','יצרן על האריזה'];
+const vals=(r,i)=>[i+1,r.sku,r.name,BRANDS[r.brand]||'כללי',locStr(r.unit,r.level,r.slot),+r.qty||0,r.maker||''];
 $('copyTsv').onclick=()=>{
   const list=exportRows(); if(!list.length){toast('אין עדיין שורות עם מק״ט');return;}
   const clean=v=>String(v).replace(/[\t\n\r]/g,' ');
