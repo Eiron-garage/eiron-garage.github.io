@@ -301,7 +301,8 @@ const DEMO={"GEN-OIL-1540": {"sku": "GEN-OIL-1540", "name": "שמן מנוע 15W
 const BRANDS={
   IVECO:{label:'IVECO',c:'#4c8dff'}, DAF:{label:'DAF',c:'#e5484d'}, MAN:{label:'MAN',c:'#cfd6de'},
   HINO:{label:'HINO',c:'#ff8a3d'}, ISUZU:{label:'ISUZU',c:'#2ec4b6'}, JEEP:{label:'JEEP',c:'#7bc96f'},
-  RAM:{label:'RAM',c:'#b48cff'}, GEN:{label:'כללי',c:'#c49a62'},
+  RAM:{label:'RAM',c:'#b48cff'}, FIAT:{label:'FIAT',c:'#f06292'}, TOYOTA:{label:'TOYOTA',c:'#9fb3c8'},
+  GEN:{label:'כללי',c:'#c49a62'},
 };
 const LETTERS='ABCD';
 
@@ -737,7 +738,7 @@ async function addLog(act,sku,info){
 
 /* ---------- Import from Google Sheets / Excel (CSV) ---------- */
 const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/i],['name','שם / תיאור',/שם|תיאור|name|desc/i],['qty','כמות',/כמות|qty|quant|מלאי|יתרה/i],['brand','יצרן',/יצרן|מותג|brand|make|ספק/i],['loc','מיקום',/מיקום|location|מדף|loc/i]];
-const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i};
+const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i};
 const brandFrom=s=>Object.entries(BRAND_WORDS).find(([,re])=>re.test(s||''))?.[0]||null;
 function parseLoc(s){const m=String(s||'').trim().toUpperCase().match(/^([LRBMC])\s*-?\s*(\d{1,2})\s*-\s*(\d)\s*-\s*([A-D])$/);if(!m)return null;
   const unit=`${m[1]}-${m[2].padStart(2,'0')}`,u=unitById[unit],level=+m[3],slot=LETTERS.indexOf(m[4]);

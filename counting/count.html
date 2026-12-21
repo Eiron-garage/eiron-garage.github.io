@@ -183,7 +183,7 @@ for(let i=1;i<=3;i++)UNITS.push({id:`B-0${i}`,levels:5,slots:4,g:'קיר אחו�
 UNITS.push({id:'M-01',levels:5,slots:4,g:'ארונות'},{id:'C-01',levels:4,slots:2,g:'ארונות'});
 const unitById=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 const LETTERS='ABCD';
-const BRANDS={IVECO:'IVECO',DAF:'DAF',MAN:'MAN',HINO:'HINO',ISUZU:'ISUZU',JEEP:'JEEP',RAM:'RAM',GEN:'כללי'};
+const BRANDS={IVECO:'IVECO',DAF:'DAF',MAN:'MAN',HINO:'HINO',ISUZU:'ISUZU',JEEP:'JEEP',RAM:'RAM',FIAT:'FIAT',TOYOTA:'TOYOTA',GEN:'כללי'};
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -296,11 +296,11 @@ $('addManual').onclick=async()=>{
 function failed(err){console.error(err);toast(err?.code==='invalid_argument'?'אין הרשאה לשמור.':'השמירה נכשלה. בדקו את החיבור.');}
 
 /* ---------- reading photos ---------- */
-const PROMPT=`You are reading the labels of spare-part boxes and packages on a shelf in a truck and 4x4 garage warehouse in Israel (brands like IVECO, DAF, MAN, HINO, ISUZU, JEEP, RAM, and aftermarket makers like MANN-FILTER, BOSCH, SACHS, FEBI, KNORR).
+const PROMPT=`You are reading the labels of spare-part boxes and packages on a shelf in a truck and 4x4 garage warehouse in Israel (brands like IVECO (most parts), MAN, DAF, JEEP, RAM, HINO, ISUZU, FIAT, TOYOTA, and aftermarket makers like MANN-FILTER, BOSCH, SACHS, FEBI, KNORR).
 For every DISTINCT part whose label you can see, return one object:
 - "sku": the part number exactly as printed (keep digits, letters, spaces and dashes). Prefer the number marked Part No / Art.-Nr. / Ref / OE / מק"ט. Do not use the EAN barcode digits unless no other number exists.
 - "name": a short Hebrew name of the part (for example "מסנן שמן", "רפידות בלם", "חיישן ABS"). Translate from English or German if needed.
-- "brand": the vehicle brand the part belongs to, one of IVECO, DAF, MAN, HINO, ISUZU, JEEP, RAM; use "GEN" for general or aftermarket parts when no vehicle brand is clear.
+- "brand": the vehicle brand the part belongs to, one of IVECO, DAF, MAN, HINO, ISUZU, JEEP, RAM, FIAT, TOYOTA; use "GEN" for general or aftermarket parts when no vehicle brand is clear.
 - "maker": the brand printed on the box (for example "MANN-FILTER", "IVECO", "BOSCH"), or "".
 - "qty": how many identical boxes of this part are visible in the photo (at least 1).
 - "confidence": "high" if you read the part number clearly, "low" if any character is a guess.
