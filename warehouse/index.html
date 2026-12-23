@@ -876,10 +876,10 @@ function renderScanCard(){
   if(!e){card.innerHTML='<p class="hint">מכוונים את המסגרת הצהובה אל המק״ט על המדבקה, ומחזיקים יציב שנייה. כשמק״ט מזוהה, נשמע צפצוף והוא נכנס למערכת.</p>';}
   else{
     const it=byKey[e.key];
-    const qty=it?it.qty:e.qty;
+    const qty=e.qty??(it?it.qty:1);
     card.innerHTML=`<div class="sc-top"><span class="pill" ${cssC(e.brand)}>${BRANDS[e.brand]?.label||e.brand}</span><span class="code sc-sku">${esc(e.sku)}</span>
       <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':e.again?'כבר נספר כאן':'נספר שוב'} · <span class="code">${e.loc}</span></span></div>
-      ${e.again?`<p class="hint">המצלמה קראה שוב את אותו מק״ט. לא נוסף כלום. אם זו קופסה נוספת, לחצו <b>+</b>.</p>`:''}
+      ${!e.isNew?`<p class="hint">נוספה יחידה. הכמות עכשיו <b>${e.qty}</b>. אם זו אותה קופסה, לחצו ביטול.</p>`:''}
       ${e.others?.length?`<p class="hint">המק״ט הזה רשום גם ב־<span class="code">${e.others.join(', ')}</span>. כאן נרשם בנפרד.</p>`:''}
       <div class="sc-row"><div class="stepper"><button type="button" data-sc="dec" aria-label="פחות">−</button><input id="scQty" type="number" inputmode="numeric" min="0" value="${qty}" aria-label="כמות"><button type="button" data-sc="inc" aria-label="יותר">+</button></div>
       <input type="text" id="scName" class="sc-name" placeholder="שם הפריט (לא חובה)" value="${esc(it?.name||'')}"></div>
@@ -961,19 +961,14 @@ function handleScanText(text){
     s.hits++; s.t=now; scan.seen.set(k,s);
     if(!s.done&&s.hits>=2){s.done=true;acceptScan(f);} // seen in two frames: a stray misread rarely repeats
   }
-  // a label counts again only after it left the frame for 2.5 s: a second box of the same part adds 1
-  for(const [k,s] of scan.seen)if(now-s.t>(s.done?2500:4000))scan.seen.delete(k);
+  // a label counts again only after it left the frame for 3 s: a second box of the same part adds 1
+  for(const [k,s] of scan.seen)if(now-s.t>(s.done?3000:4000))scan.seen.delete(k);
 }
 async function acceptScan(f,manual){
   beep();
   const L={...scan.loc}, loc=scanLoc(), key=itemKey(f.sku,loc), ex=byKey[key];
   const others=items.filter(it=>it.sku===f.sku&&it.key!==key).map(it=>it.loc).filter(Boolean);
-  // the camera never adds quantity by itself: a label seen again only shows the card, + adds a box
-  if(ex&&!manual){
-    const e={key,sku:f.sku,brand:ex.brand,loc,isNew:false,again:true,qty:+ex.qty||0,others};
-    if(!scan.session.some(x=>x.key===key))scan.session.unshift(e);
-    scan.last=e; renderScanCard(); scanStatus(`${f.sku} כבר נספר ב־${loc} · כמות ${e.qty}`); return;
-  }
+  if(ex)setTimeout(beep,180); // two beeps: counted again, quantity +1
   const qty=ex?(+ex.qty||0)+1:1;
   const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,qty,others};
   scan.last=e; scan.session.unshift(e); renderScanCard();
@@ -1017,7 +1012,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
   if(a==='move'){const L=scan.loc;try{await db.collection(ITEMS).doc(ent.key).update({unit:L.unit,level:L.level,slot:0,bin:L.bin||'',updatedAt:Date.now(),updatedBy:myId});addLog('move',ent.sku,`מ־${ent.prevLoc} ל־${ent.loc}`);ent.prevLoc=ent.loc;toast('הועבר');renderScanCard();}catch(err){writeFailed(err);}return;}
   if(a==='undo'){try{if(ent.isNew)await db.collection(ITEMS).doc(ent.key).delete();else{const it=byKey[ent.key];await db.collection(ITEMS).doc(ent.key).update({qty:Math.max(0,(+(it?.qty??ent.qty)||0)-1),updatedAt:Date.now(),updatedBy:myId});}}catch(err){writeFailed(err);}
-    scan.session.shift(); scan.seen.delete(ent.loc+'|'+ent.sku); scan.last=null; renderScanCard(); scanStatus('בוטל');}
+    scan.session.shift(); scan.seen.set(ent.loc+'|'+ent.sku,{hits:2,done:true,t:Date.now()}); scan.last=null; renderScanCard(); scanStatus('בוטל');}
 });
 document.getElementById('scan').addEventListener('change',async e=>{
   if(e.target.id==='scQty')return setScanQty(e.target.value);
