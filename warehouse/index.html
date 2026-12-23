@@ -348,7 +348,7 @@ const DEMO={"GEN-OIL-1540": {"sku": "GEN-OIL-1540", "name": "שמן מנוע 15W
 const BRANDS={
   IVECO:{label:'IVECO',c:'#4c8dff'}, DAF:{label:'DAF',c:'#e5484d'}, MAN:{label:'MAN',c:'#cfd6de'},
   HINO:{label:'HINO',c:'#ff8a3d'}, ISUZU:{label:'ISUZU',c:'#2ec4b6'}, JEEP:{label:'JEEP',c:'#7bc96f'},
-  RAM:{label:'RAM',c:'#b48cff'}, FIAT:{label:'FIAT',c:'#f06292'}, TOYOTA:{label:'TOYOTA',c:'#9fb3c8'}, VOLVO:{label:'VOLVO',c:'#22d3ee'},
+  RAM:{label:'RAM',c:'#b48cff'}, JEEPRAM:{label:'JEEP/RAM',c:'#93c47d'}, FIAT:{label:'FIAT',c:'#f06292'}, TOYOTA:{label:'TOYOTA',c:'#9fb3c8'}, VOLVO:{label:'VOLVO',c:'#22d3ee'},
   GEN:{label:'כללי',c:'#c49a62'},
 };
 const LETTERS='ABCD';
@@ -785,27 +785,32 @@ async function addLog(act,sku,info){
 }
 
 /* ---------- Live scan: the phone camera reads part numbers on the device and adds them straight to the warehouse ---------- */
+// Formats confirmed by the storekeeper, label by label. Stored as below:
+// MAN always with dots 81.52155.0046 (also from the supplier's N81521550046); all others with no dashes or dots.
 const SKU_RULES=[
-  {brand:'MAN',   re:/\b(\d{2})[.\s]?(\d{5})[-\s]?(\d{4})\b/g, fmt:m=>`${m[1]}.${m[2]}-${m[3]}`},
-  {brand:'ISUZU', re:/\b(\d)-(\d{8})-(\d)\b/g, fmt:m=>`${m[1]}-${m[2]}-${m[3]}`},
-  {brand:'JEEP',  re:/\b(\d{4})\s?(\d{4})\s?([A-Z]{2})\b/g, fmt:m=>m[1]+m[2]+m[3], alt:['JEEP','RAM']},
-  {brand:'HINO',  re:/\b([0-9A-Z]{5})-([0-9A-Z]{4,5})\b/g, fmt:m=>`${m[1]}-${m[2]}`, alt:['HINO','TOYOTA'], need:/\d/},
-  {brand:'VOLVO', re:/\b(2[0-3]\d{6})\b/g, fmt:m=>m[1], alt:['VOLVO']},
+  {brand:'MAN',   re:/\b(?:N(\d{2})(\d{5})(\d{4})|(\d{2}) ?\. ?(\d{5}) ?[-.] ?(\d{4}))\b/g, fmt:m=>m[1]?`${m[1]}.${m[2]}.${m[3]}`:`${m[4]}.${m[5]}.${m[6]}`},
+  {brand:'ISUZU', re:/\b(\d)-(\d{8})-(\d)\b/g, fmt:m=>m[1]+m[2]+m[3]},
+  {brand:'ISUZU', re:/\b(\d{3})\.(\d{3})\.(\d{4})\.(\d{2})\b/g, fmt:m=>m[1]+m[2]+m[3]+m[4]}, // ISUZU box from Turkey
+  {brand:'JEEPRAM', re:/\b(\d{4}) ?(\d{4}) ?([A-Z]{2})\b/g, fmt:m=>m[1]+m[2]+m[3]},
+  {brand:'HINO',  re:/\b([0-9A-Z]{5})-([0-9A-Z]{4,5})(?:-([0-9A-Z]{1,3}))?\b/g, fmt:m=>m[1]+m[2]+(m[3]||''), alt:['TOYOTA'], need:/\d/},
+  {brand:'VOLVO', re:/\b(2[0-3]\d{6})\b/g, fmt:m=>m[1]},
   {brand:'IVECO', re:/\b((?:58|50|42|41|29|98|99|93|26|19|8)\d{5,8})\b/g, fmt:m=>m[1]},
-  {brand:'DAF',   re:/\b(\d{7})\b/g, fmt:m=>m[1], alt:['DAF','IVECO','FIAT']},
-  {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['FIAT','IVECO']},
+  {brand:'DAF',   re:/\b(\d{7}[A-Z]{0,3})\b/g, fmt:m=>m[1], alt:['IVECO','FIAT']},
+  {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['IVECO']},
 ];
-const BRAND_SEEN={VOLVO:/VOLVO/,IVECO:/IVECO|CNH/,MAN:/\bMAN\b/,DAF:/\bDAF\b/,JEEP:/JEEP|MOPAR/,RAM:/\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
+const BRAND_SEEN={VOLVO:/VOLVO/,IVECO:/IVECO|CNH/,MAN:/\bMAN\b/,DAF:/\bDAF\b|PACCAR/,JEEPRAM:/JEEP|MOPAR|\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
 // OCR mixes up letters and digits; inside a run that is mostly digits, read them as digits
 function fixDigits(t){
   return t.toUpperCase().replace(/[A-Z0-9]{6,}/g,w=>{
     const d=(w.match(/\d/g)||[]).length; if(d<w.length*0.7)return w;
-    return w.replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/G/g,'6');
+    const map={O:'0',Q:'0',D:'0',I:'1',L:'1','|':'1',S:'5',B:'8',Z:'2',G:'6'};
+    return w.replace(/(?<=\d)[OQDIL|SBZG](?=\d)/g,c=>map[c]);
   });
 }
 function findSkus(text,brand){
   // IVECO / CNH labels pad the part number with zeros (0000000005802876977)
-  const t=fixDigits(text).replace(/[‐‑–—]/g,'-').replace(/\b0{4,}(\d{7,11})\b/g,'$1');
+  const t=fixDigits(text).replace(/[‐‑–—]/g,'-').replace(/\b0{4,}(\d{7,11})\b/g,'$1')
+    .replace(/GM ?#? ?\d+/g,' ').replace(/GENUINE P\.? ?NO\.?:? ?\d+/g,' '); // ISUZU: GM# and GENUINE P.NO are not the part number
   const word=Object.entries(BRAND_SEEN).find(([,re])=>re.test(t))?.[0];
   const out=new Map(), used=[];
   for(const r of SKU_RULES){
@@ -840,7 +845,7 @@ function renderScanControls(){
   sel.value=scan.loc.unit;
   $s('scanLevels').innerHTML=u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
   if(document.activeElement?.id!=='scanBin')$s('scanBin').value=scan.loc.bin||'';
-  $s('scanBrands').innerHTML=[['AUTO','אוטומטי'],...Object.entries(BRANDS).filter(([k])=>k!=='GEN').map(([k,b])=>[k,b.label])]
+  $s('scanBrands').innerHTML=[['AUTO','אוטומטי'],...Object.entries(BRANDS).filter(([k])=>!['GEN','JEEP','RAM'].includes(k)).map(([k,b])=>[k,b.label])]
     .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
   $s('scanLocCode').textContent=scanLoc();
   saveScanPrefs();
@@ -966,7 +971,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
     try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scan.session.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
-  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const b2=findSkus(v,scan.brand)[0]?.brand;return acceptScan({sku:v,brand:scan.brand!=='AUTO'?scan.brand:(b2||'GEN')},true);}
+  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const f2=findSkus(v,scan.brand)[0];return acceptScan({sku:f2?f2.sku:v.toUpperCase(),brand:scan.brand!=='AUTO'?scan.brand:(f2?.brand||'GEN')},true);}
   const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
@@ -982,7 +987,7 @@ document.getElementById('scanManual').addEventListener('keydown',e=>{if(e.key===
 
 /* ---------- Import from Google Sheets / Excel (CSV) ---------- */
 const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/i],['name','שם / תיאור',/שם|תיאור|name|desc/i],['qty','כמות',/כמות|qty|quant|מלאי|יתרה/i],['brand','יצרן',/יצרן|מותג|brand|make|ספק/i],['loc','מיקום',/מיקום|location|מדף|loc/i]];
-const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i,VOLVO:/volvo|וולוו/i};
+const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף|paccar/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEPRAM:/jeep|ג'?יפ|\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i,VOLVO:/volvo|וולוו/i};
 const brandFrom=s=>Object.entries(BRAND_WORDS).find(([,re])=>re.test(s||''))?.[0]||null;
 function parseLoc(s){const t=String(s||'').trim();
   const m=t.toUpperCase().match(/^([A-W])\s*-?\s*([1-4])\s*([A-Z]?\d{0,2})$/)||t.match(/^(ארון)\s*-?\s*([1-4])\s*([a-zA-Z]?\d{0,2})$/);if(!m)return null;
