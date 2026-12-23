@@ -401,9 +401,8 @@ for(const side of ['L','R']){
   });
 }
 const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
-// By the entrance on the left (photos): the beige two-door cabinet stands against the left wall, between the entrance and rack A, facing into the room.
-{ const A=units.find(u=>u.id==='A');
-  units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+RL+0.45)+0.09+0.27,z:A.z+RD/2+0.05+0.5,rot:Math.PI/2,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1}); }
+// By the entrance (photos): the beige two-door cabinet stands against the entrance wall, just left of the door, facing into the room.
+units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+0.3+0.5),z:0.2,rot:Math.PI,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1});
 // Extra spots with no levels (belts on the walls, the floor). The location is just the name.
 {
   const byId=Object.fromEntries(units.map(u=>[u.id,u])), N=byId.N, O=byId.O, E=byId.E, W=byId.W;
@@ -427,7 +426,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23h';
+const BUILD='2026-12-23i';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -553,11 +552,11 @@ function buildDeco(){
     put(box(0.12,0.24,0.1,M('#d9442b')),0.42,h+0.12,-0.2);
   }
   // by the entrance on the left (photos): the steel door, open inward, and a dark cabinet on the left wall in front of the beige one
-  { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=-0.2; scene.add(g);
+  { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=-Math.PI/2+0.35; scene.add(g);
     const dm=M('#6d6259',{metalness:.55,roughness:.5});
     const d=box(1.0,2.2,0.05,dm); d.position.set(-0.5,1.1,0); g.add(d);
     const lk=box(0.07,0.09,0.03,M('#9aa0a6',{metalness:.8,roughness:.3})); lk.position.set(-0.93,1.05,0.05); g.add(lk); }
-  { const cab=unitById['ארון'], g=new THREE.Group(); g.position.set(-WALL_X+0.09+0.28,0,cab.z+0.5+0.05+0.45); g.rotation.y=Math.PI/2; scene.add(g);
+  { const cab=unitById['ארון'], g=new THREE.Group(); g.position.set(cab.x-0.5-0.05-0.45,0,cab.z); g.rotation.y=Math.PI; scene.add(g);
     const dm=M('#4b4540',{metalness:.45,roughness:.55});
     const b=box(0.9,1.9,0.5,dm); b.position.y=0.95; g.add(b);
     const seam=box(0.01,1.8,0.01,M('#222')); seam.position.set(0,0.95,0.255); g.add(seam); }
