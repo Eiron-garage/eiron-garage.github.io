@@ -425,7 +425,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23d';
+const BUILD='2026-12-23e';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -533,6 +533,39 @@ function cellLocal(u,level,slot){
 }
 function tag(o,u){o.traverse(m=>{m.userData.unit=u;});return o;}
 
+// Only for looks: the long two-bay rack by the door (fluids, tools) and the sink under the belts near W.
+// Not places for counting, so they are not in the units list.
+function buildDeco(){
+  const W=unitById.W, belts=unitById['רצועות W'], ang=-Math.PI/2;
+  const matSteel=M('#aeb4ba',{metalness:.7,roughness:.35});
+  const grp=(x,z)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ang;scene.add(g);return g;};
+  // sink: steel table with a basin, a tap and a towel roll
+  { const g=grp(WALL_X-0.09-0.33,belts.z), w=1.0,d=0.6,h=0.88, put=(m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m;};
+    for(const sx of[-1,1])for(const sz of[-1,1])put(box(0.04,h,0.04,matSteel),sx*(w/2-0.03),h/2,sz*(d/2-0.03));
+    put(box(w,0.03,d,matSteel),0,h,0); put(box(w-0.06,0.02,d-0.06,matSteel),0,0.18,0);
+    put(box(w,0.12,0.02,matSteel),0,h+0.06,-d/2+0.01);
+    put(box(0.42,0.16,0.36,M('#7d848b',{metalness:.6,roughness:.3})),-0.18,h-0.06,0.02);
+    const tap=put(new THREE.Mesh(new THREE.TorusGeometry(0.09,0.012,8,16,Math.PI),matSteel),-0.18,h+0.12,-d/2+0.12); tap.rotation.y=Math.PI/2;
+    put(new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.24,20),M('#f4f4f2',{roughness:.9})),0.27,h+0.135,0.04);
+    put(box(0.12,0.24,0.1,M('#d9442b')),0.42,h+0.12,-0.2);
+  }
+  // long black rack, two bays, toward the entrance from the sink
+  const bayW=1.8, bd=0.6, levels=[0.1,0.55,1.0,1.45,1.95], hh=2.0, pw=0.055;
+  const z0=belts.z+1.0+bayW/2;
+  const colors=['#b98a52','#c9a06a','#f1f1ee','#d64a62','#3a6fd0','#e9e2cf','#9a6d3c'];
+  let k=7;
+  for(let b=0;b<2;b++){
+    const g=grp(WALL_X-0.09-bd/2,z0+b*bayW), put=(m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m;};
+    for(const sx of[-1,1])for(const sz of[-1,1])put(box(pw,hh,pw,matRack),sx*(bayW/2-pw/2),hh/2,sz*(bd/2-pw/2));
+    for(const y of levels){put(box(bayW-0.02,0.018,bd-0.02,matDeck),0,y,0);for(const sz of[-1,1])put(box(bayW,0.07,0.035,matRack),0,y-0.02,sz*(bd/2-0.017));}
+    // some boxes and jugs on the shelves
+    levels.slice(0,4).forEach((y,i)=>{let x=-bayW/2+0.08;
+      while(x<bayW/2-0.3){k=(k*16807)%2147483647; const r=(k%1000)/1000, bw=0.22+r*0.3, bh=Math.min(0.38,0.14+r*0.26);
+        if(x+bw>bayW/2-0.06)break;
+        put(box(bw,bh,0.32+r*0.15,M(colors[(k>>3)%colors.length],{roughness:.85})),x+bw/2,y+bh/2+0.01,0.02);
+        x+=bw+0.04+r*0.12;}});
+  }
+}
 function buildUnit(u){
   const g=new THREE.Group(); g.position.set(u.x,0,u.z); g.rotation.y=u.rot; u.group=g; scene.add(g);
   const add=m=>{g.add(tag(m,u));return m;};
@@ -1524,7 +1557,7 @@ addEventListener('resize',layout);
    ========================================================= */
 (async()=>{
   try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch{}
-  units.forEach(buildUnit);
+  units.forEach(buildUnit); buildDeco();
   refreshChips(); layout();
   camera.position.copy(OVER[0]); controls.target.copy(OVER[1]);
   render(); document.getElementById('loading').hidden=true;
