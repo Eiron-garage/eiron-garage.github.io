@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23l';
+const BUILD='2026-12-23m';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -591,14 +591,27 @@ function makeWorkers(){
   const mk=(name,shirt,pants,delay)=>{
     const g=new THREE.Group(); g.visible=false; scene.add(g);
     const skin=M('#e0b48c',{roughness:.7}), sh=M(shirt,{roughness:.7}), pa=M(pants,{roughness:.8});
-    const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.28,4,10),sh); body.position.y=0.62; g.add(body);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(0.1,14,12),skin); head.position.y=0.93; g.add(head);
-    const legs=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.055,0.42,0);const l=box(0.075,0.4,0.08,pa);l.position.y=-0.2;p.add(l);g.add(p);return p;});
-    const arms=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.15,0.74,0);const a=box(0.055,0.3,0.06,sh);a.position.y=-0.14;p.add(a);g.add(p);return p;});
-    const crate=box(0.22,0.16,0.18,M('#b98a52',{roughness:.85})); crate.position.set(0,0.62,0.17); crate.visible=false; g.add(crate);
+    // round and chubby: a big belly, a big head, short legs
+    const body=new THREE.Mesh(new THREE.SphereGeometry(0.22,20,16),sh); body.scale.set(1.05,1.0,0.95); body.position.y=0.44; g.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12),M(shirt,{roughness:.6})); belly.scale.set(1,0.95,0.6); belly.position.set(0,0.4,0.13); g.add(belly);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.15,20,16),skin); head.position.y=0.78; g.add(head);
+    const eyeM=M('#151515',{roughness:.3}), whiteM=M('#ffffff',{roughness:.4}), cheekM=M('#f08a8a',{roughness:.8});
+    for(const sd of[-1,1]){
+      const ew=new THREE.Mesh(new THREE.SphereGeometry(0.038,10,8),whiteM); ew.position.set(sd*0.055,0.81,0.125); g.add(ew);
+      const e=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,6),eyeM); e.position.set(sd*0.055,0.81,0.16); g.add(e);
+      const c=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),cheekM); c.scale.set(1,0.6,0.4); c.position.set(sd*0.095,0.75,0.12); g.add(c);
+      const ear=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),skin); ear.position.set(sd*0.15,0.79,0); g.add(ear);
+    }
+    const smile=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.009,6,14,Math.PI),eyeM); smile.rotation.z=Math.PI; smile.position.set(0,0.745,0.14); g.add(smile);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),M('#d99a72')); nose.position.set(0,0.775,0.15); g.add(nose);
+    const legs=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.09,0.24,0);const l=box(0.09,0.2,0.1,pa);l.position.y=-0.1;p.add(l);
+      const f=box(0.1,0.05,0.15,M('#222')); f.position.set(0,-0.2,0.03); p.add(f); g.add(p);return p;});
+    const arms=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.22,0.52,0);const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.12,4,8),sh);a.position.y=-0.09;p.add(a);
+      const h=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),skin);h.position.y=-0.19;p.add(h);g.add(p);return p;});
+    const crate=box(0.24,0.17,0.18,M('#b98a52',{roughness:.85})); crate.position.set(0,0.48,0.3); crate.visible=false; g.add(crate);
     const tagTex=canvasTex(256,64,(x,w,h)=>{x.fillStyle='rgba(20,20,20,.85)';x.beginPath();x.roundRect(4,4,w-8,h-8,18);x.fill();
       x.fillStyle='#f5c518';x.font='bold 36px Heebo, Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(name,w/2,h/2+2);});
-    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,depthTest:false,transparent:true})); tag.scale.set(0.9,0.22,1); tag.position.y=1.3; tag.renderOrder=9; g.add(tag);
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,depthTest:false,transparent:true})); tag.scale.set(0.9,0.22,1); tag.position.y=1.12; tag.renderOrder=9; g.add(tag);
     return {g,legs,arms,crate,path:null,next:performance.now()+delay};
   };
   const ws=[mk('שגיא','#2f6fd6','#2b2f36',4000),mk('דניאל','#e0682b','#3a3328',13000)];
@@ -622,9 +635,9 @@ function stepWorkers(ws,now){
     if(dist>1e-3) w.g.rotation.y=Math.atan2(d.x,d.z);
     if(dist<=step){ w.g.position.x=tgt.x; w.g.position.z=tgt.z; w.i++; if(w.acts[w.i]==='take')w.wait=1.2; }
     else w.g.position.addScaledVector(d.normalize(),step);
-    const ph=now/95; w.legs[0].rotation.x=Math.sin(ph)*0.7; w.legs[1].rotation.x=-Math.sin(ph)*0.7;
+    const ph=now/80; w.legs[0].rotation.x=Math.sin(ph)*0.7; w.legs[1].rotation.x=-Math.sin(ph)*0.7;
     const carry=w.crate.visible; w.arms[0].rotation.x=carry?-1.2:-Math.sin(ph)*0.6; w.arms[1].rotation.x=carry?-1.2:Math.sin(ph)*0.6;
-    w.g.position.y=Math.abs(Math.sin(ph))*0.035;
+    w.g.position.y=Math.abs(Math.sin(ph))*0.05; w.g.children[0].rotation.z=Math.sin(ph)*0.12; // bouncy waddle
   }
 }
 function buildUnit(u){
