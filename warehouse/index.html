@@ -303,7 +303,7 @@ input[type=file]{color:var(--muted);font-size:14px}
     </div>
     <div class="scan-panel">
       <div class="scan-row"><label for="scanUnit">מדף</label><select id="scanUnit"></select><div class="seg" id="scanLevels"></div></div>
-      <div class="scan-row"><label>תא</label><div class="seg" id="scanSlots"></div></div>
+      <div class="scan-row"><label for="scanBin">ארגז</label><input id="scanBin" class="code" placeholder="למשל b5" autocomplete="off" spellcheck="false" style="width:130px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)"></div>
       <div class="scan-brands" id="scanBrands"></div>
       <div class="scan-card" id="scanCard"></div>
       <div class="scan-manual"><input id="scanManual" class="code" placeholder="לא נקרא? הקלידו מק״ט" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="scanManualGo">הוסף</button></div>
@@ -348,7 +348,7 @@ const DEMO={"GEN-OIL-1540": {"sku": "GEN-OIL-1540", "name": "שמן מנוע 15W
 const BRANDS={
   IVECO:{label:'IVECO',c:'#4c8dff'}, DAF:{label:'DAF',c:'#e5484d'}, MAN:{label:'MAN',c:'#cfd6de'},
   HINO:{label:'HINO',c:'#ff8a3d'}, ISUZU:{label:'ISUZU',c:'#2ec4b6'}, JEEP:{label:'JEEP',c:'#7bc96f'},
-  RAM:{label:'RAM',c:'#b48cff'}, FIAT:{label:'FIAT',c:'#f06292'}, TOYOTA:{label:'TOYOTA',c:'#9fb3c8'},
+  RAM:{label:'RAM',c:'#b48cff'}, FIAT:{label:'FIAT',c:'#f06292'}, TOYOTA:{label:'TOYOTA',c:'#9fb3c8'}, VOLVO:{label:'VOLVO',c:'#22d3ee'},
   GEN:{label:'כללי',c:'#c49a62'},
 };
 const LETTERS='ABCD';
@@ -365,7 +365,10 @@ const SIDE_ROWS={L:[2,2,2,2,2,2,2],R:[2,2,2,2,1]};
 const SIDE_ALIGN={L:'front',R:'back'};
 const RL=3.0, RD=0.5, AISLE=1.8, SIDE_AISLE=1.4, START=1.6, PITCH=2*RD+SIDE_AISLE;
 const ROWS=Math.max(SIDE_ROWS.L.length,SIDE_ROWS.R.length);
-const RACK_LEVELS=[0.12,0.6,1.08,1.56,2.04];
+// Racks are lettered like the labels in the warehouse: A–N on the left (from the entrance), O–W on the right.
+// Each rack has 4 levels, 1 = bottom. A location reads letter + level (F3), plus a bin label when there is one (F3b5).
+const RACK_LEVELS=[0.12,0.62,1.12,1.62];
+const RACK_LETTERS='ABCDEFGHIJKLMNOPQRSTUVW';
 const BIN_RACKS={'L-01':[4,5],'L-02':[4,5]};
 const units=[];
 for(const side of ['L','R']){
@@ -376,20 +379,18 @@ for(const side of ['L','R']){
     const zc=-(START+RD+pos*PITCH);
     const spots=faces===2?[[0,zc+RD/2],[Math.PI,zc-RD/2]]:[[0,zc]];
     spots.forEach(([rot,z],f)=>{
-      const id=`${side}-${String(++n).padStart(2,'0')}`;
-      units.push({id,side,row:r+1,face:f,single:faces===1,type:'rack',x,z,rot,w:RL,d:RD,h:2.45,levels:RACK_LEVELS,slots:4,binLevels:BIN_RACKS[id]||[],flip:(side==='L')===(f===0)});
+      ++n; const id=side==='L'?RACK_LETTERS[n-1]:RACK_LETTERS[14+(9-n)];
+      units.push({id,side,row:r+1,face:f,single:faces===1,type:'rack',x,z,rot,w:RL,d:RD,h:2.2,levels:RACK_LEVELS,slots:1,binLevels:[],flip:false});
     });
   });
 }
 const backZ=-(START+ROWS*PITCH)-0.9;
-[-1.95,0,1.95].forEach((x,i)=>units.push({id:`B-0${i+1}`,side:'B',type:'rack',x,z:backZ,rot:0,w:1.8,d:0.6,h:2.15,levels:[0.1,0.5,0.9,1.3,1.7],slots:4,binLevels:[1,2,3,4,5]}));
-// drawer cabinet in the front-left corner, against the left wall, facing L-01
-units.push({id:'M-01',side:'M',type:'drawers',x:-(AISLE/2+RL+0.45)+0.09+0.47,z:0.6-0.09-0.245,rot:Math.PI,w:0.9,d:0.45,h:1.6,levels:[0.55,0.76,0.97,1.18,1.39],slots:4});
-// cabinet by the entrance, back against the right wall, facing the aisle
-units.push({id:'C-01',side:'C',type:'cabinet',x:(AISLE/2+RL+0.45)-0.09-0.27,z:-0.75,rot:-Math.PI/2,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:2});
+units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+RL+0.45)+0.09+0.27,z:-0.6,rot:Math.PI/2,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1});
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
 const SIDE_HE={L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
-const where=u=>u.row?`${SIDE_HE[u.side]} · שורה ${u.row} · ${u.single?'מדף בודד':u.face?'גב השורה':'פונה לכניסה'}`:SIDE_HE[u.side];
+const where=u=>u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
+// location text as written on the shelves: F3, F3b5 (bin), ארון-2
+const locOf=(unit,level,bin)=>unit?`${unit}${unit.length>1?'-':''}${level}${bin||''}`:'';
 const WALL_X=AISLE/2+RL+0.45;
 
 /* =========================================================
@@ -686,9 +687,9 @@ const names={};
 function normalizeItem(id,d){
   const u=unitById[d.unit], level=+d.level||0, slot=+d.slot||0;
   const valid=!!u&&level>=1&&level<=u.levels.length&&slot>=0&&slot<u.slots;
-  return {key:id,sku:String(d.sku??id),name:String(d.name??''),brand:BRANDS[d.brand]?d.brand:'GEN',unit:String(d.unit||''),level,slot,
+  return {key:id,sku:String(d.sku??id),name:String(d.name??''),brand:BRANDS[d.brand]?d.brand:'GEN',unit:String(d.unit||''),level,slot,bin:String(d.bin||''),
     qty:Number.isFinite(+d.qty)?+d.qty:0,note:String(d.note??''),updatedAt:+d.updatedAt||0,updatedBy:d.updatedBy||null,demo:!!d.demo,valid,
-    loc:valid?`${d.unit}-${level}-${LETTERS[slot]}`:null,meshes:[]};
+    loc:valid?locOf(d.unit,level,d.bin):null,meshes:[]};
 }
 const curItem=()=>state.itemKey?byKey[state.itemKey]:null;
 function resolveNames(){}
@@ -787,13 +788,14 @@ async function addLog(act,sku,info){
 const SKU_RULES=[
   {brand:'MAN',   re:/\b(\d{2})[.\s]?(\d{5})[-\s]?(\d{4})\b/g, fmt:m=>`${m[1]}.${m[2]}-${m[3]}`},
   {brand:'ISUZU', re:/\b(\d)-(\d{8})-(\d)\b/g, fmt:m=>`${m[1]}-${m[2]}-${m[3]}`},
-  {brand:'JEEP',  re:/\b(\d{8})([A-Z]{2})\b/g, fmt:m=>m[1]+m[2], alt:['JEEP','RAM']},
+  {brand:'JEEP',  re:/\b(\d{4})\s?(\d{4})\s?([A-Z]{2})\b/g, fmt:m=>m[1]+m[2]+m[3], alt:['JEEP','RAM']},
   {brand:'HINO',  re:/\b([0-9A-Z]{5})-([0-9A-Z]{4,5})\b/g, fmt:m=>`${m[1]}-${m[2]}`, alt:['HINO','TOYOTA'], need:/\d/},
-  {brand:'IVECO', re:/\b((?:58|50|42|41|29|98|99|93|26|19)\d{6,8})\b/g, fmt:m=>m[1]},
+  {brand:'VOLVO', re:/\b(2[0-3]\d{6})\b/g, fmt:m=>m[1], alt:['VOLVO']},
+  {brand:'IVECO', re:/\b((?:58|50|42|41|29|98|99|93|26|19|8)\d{5,8})\b/g, fmt:m=>m[1]},
   {brand:'DAF',   re:/\b(\d{7})\b/g, fmt:m=>m[1], alt:['DAF','IVECO','FIAT']},
   {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['FIAT','IVECO']},
 ];
-const BRAND_SEEN={IVECO:/IVECO/,MAN:/\bMAN\b/,DAF:/\bDAF\b/,JEEP:/JEEP|MOPAR/,RAM:/\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
+const BRAND_SEEN={VOLVO:/VOLVO/,IVECO:/IVECO|CNH/,MAN:/\bMAN\b/,DAF:/\bDAF\b/,JEEP:/JEEP|MOPAR/,RAM:/\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
 // OCR mixes up letters and digits; inside a run that is mostly digits, read them as digits
 function fixDigits(t){
   return t.toUpperCase().replace(/[A-Z0-9]{6,}/g,w=>{
@@ -802,7 +804,8 @@ function fixDigits(t){
   });
 }
 function findSkus(text,brand){
-  const t=fixDigits(text).replace(/[‐‑–—]/g,'-');
+  // IVECO / CNH labels pad the part number with zeros (0000000005802876977)
+  const t=fixDigits(text).replace(/[‐‑–—]/g,'-').replace(/\b0{4,}(\d{7,11})\b/g,'$1');
   const word=Object.entries(BRAND_SEEN).find(([,re])=>re.test(t))?.[0];
   const out=new Map(), used=[];
   for(const r of SKU_RULES){
@@ -824,7 +827,7 @@ const scan={on:false,stream:null,worker:null,busy:false,timer:null,brand:'AUTO',
 try{Object.assign(scan,JSON.parse(store.get('scanPrefs')||'{}'));}catch{}
 if(!scan.loc||!unitById[scan.loc.unit])scan.loc={unit:units[0].id,level:1,slot:0};
 const $s=id=>document.getElementById(id);
-const scanLoc=()=>`${scan.loc.unit}-${scan.loc.level}-${LETTERS[scan.loc.slot]}`;
+const scanLoc=()=>locOf(scan.loc.unit,scan.loc.level,scan.loc.bin);
 function saveScanPrefs(){store.set('scanPrefs',JSON.stringify({loc:scan.loc,brand:scan.brand}));}
 function scanStatus(msg,bad){const el=$s('scanMsg');el.textContent=msg;el.classList.toggle('bad',!!bad);}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s);});}
@@ -836,7 +839,7 @@ function renderScanControls(){
   if(!sel.options.length)sel.innerHTML=units.map(x=>`<option value="${x.id}">${x.id}</option>`).join('');
   sel.value=scan.loc.unit;
   $s('scanLevels').innerHTML=u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
-  $s('scanSlots').innerHTML=Array.from({length:u.slots},(_,i)=>`<button type="button" data-sl="${i}" aria-pressed="${scan.loc.slot===i}">${LETTERS[i]}</button>`).join('');
+  if(document.activeElement?.id!=='scanBin')$s('scanBin').value=scan.loc.bin||'';
   $s('scanBrands').innerHTML=[['AUTO','אוטומטי'],...Object.entries(BRANDS).filter(([k])=>k!=='GEN').map(([k,b])=>[k,b.label])]
     .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
   $s('scanLocCode').textContent=scanLoc();
@@ -933,7 +936,7 @@ async function acceptScan(f,manual){
   scanStatus(`${f.sku} ${ex?'כבר במערכת':'נוסף'} · ${loc}`);
   if(!ex){
     try{
-      await db.collection(ITEMS).doc(key).set({sku:f.sku,name:'',brand:f.brand,unit:L.unit,level:L.level,slot:L.slot,qty:1,note:manual?'':'נסרק במצלמה',demo:false,updatedAt:Date.now(),updatedBy:myId});
+      await db.collection(ITEMS).doc(key).set({sku:f.sku,name:'',brand:f.brand,unit:L.unit,level:L.level,slot:0,bin:L.bin||'',qty:1,note:manual?'':'נסרק במצלמה',demo:false,updatedAt:Date.now(),updatedBy:myId});
       addLog('add',f.sku,`נסרק · ${loc}`);
     }catch(err){writeFailed(err);}
   }
@@ -947,7 +950,8 @@ async function setScanQty(q){
     renderScanCard();
   },600);
 }
-document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=e.target.value;renderScanControls();});
+document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=e.target.value;scan.loc.bin='';renderScanControls();});
+document.getElementById('scanBin').addEventListener('input',e=>{scan.loc.bin=e.target.value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);$s('scanLocCode').textContent=scanLoc();saveScanPrefs();});
 document.getElementById('scan').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return;
   if(b.dataset.lv){scan.loc.level=+b.dataset.lv;return renderScanControls();}
@@ -966,7 +970,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
   const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
-  if(a==='move'){const L=scan.loc;try{await db.collection(ITEMS).doc(ent.key).update({unit:L.unit,level:L.level,slot:L.slot,updatedAt:Date.now(),updatedBy:myId});addLog('move',ent.sku,`מ־${ent.prevLoc} ל־${ent.loc}`);ent.prevLoc=ent.loc;toast('הועבר');renderScanCard();}catch(err){writeFailed(err);}return;}
+  if(a==='move'){const L=scan.loc;try{await db.collection(ITEMS).doc(ent.key).update({unit:L.unit,level:L.level,slot:0,bin:L.bin||'',updatedAt:Date.now(),updatedBy:myId});addLog('move',ent.sku,`מ־${ent.prevLoc} ל־${ent.loc}`);ent.prevLoc=ent.loc;toast('הועבר');renderScanCard();}catch(err){writeFailed(err);}return;}
   if(a==='undo'){try{await db.collection(ITEMS).doc(ent.key).delete();}catch(err){writeFailed(err);}
     scan.session.shift(); scan.seen.delete(ent.loc+'|'+ent.sku); scan.last=null; renderScanCard(); scanStatus('בוטל');}
 });
@@ -978,11 +982,12 @@ document.getElementById('scanManual').addEventListener('keydown',e=>{if(e.key===
 
 /* ---------- Import from Google Sheets / Excel (CSV) ---------- */
 const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/i],['name','שם / תיאור',/שם|תיאור|name|desc/i],['qty','כמות',/כמות|qty|quant|מלאי|יתרה/i],['brand','יצרן',/יצרן|מותג|brand|make|ספק/i],['loc','מיקום',/מיקום|location|מדף|loc/i]];
-const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i};
+const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEP:/jeep|ג'?יפ/i,RAM:/\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i,VOLVO:/volvo|וולוו/i};
 const brandFrom=s=>Object.entries(BRAND_WORDS).find(([,re])=>re.test(s||''))?.[0]||null;
-function parseLoc(s){const m=String(s||'').trim().toUpperCase().match(/^([LRBMC])\s*-?\s*(\d{1,2})\s*-\s*(\d)\s*-\s*([A-D])$/);if(!m)return null;
-  const unit=`${m[1]}-${m[2].padStart(2,'0')}`,u=unitById[unit],level=+m[3],slot=LETTERS.indexOf(m[4]);
-  return u&&level<=u.levels.length&&slot<u.slots?{unit,level,slot}:null;}
+function parseLoc(s){const t=String(s||'').trim();
+  const m=t.toUpperCase().match(/^([A-W])\s*-?\s*([1-4])\s*([A-Z]?\d{0,2})$/)||t.match(/^(ארון)\s*-?\s*([1-4])\s*([a-zA-Z]?\d{0,2})$/);if(!m)return null;
+  const unit=m[1],u=unitById[unit],level=+m[2];
+  return u&&level<=u.levels.length?{unit,level,slot:0,bin:(m[3]||'').toLowerCase()}:null;}
 function parseCSV(t){
   t=t.replace(/^﻿/,''); const first=t.split('\n')[0];
   const d=(first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?'\t':(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
@@ -1005,8 +1010,8 @@ function impPlan(){
     const prev=out.get(key);
     if(prev){ // same part counted in more than one spot: add up the quantities, keep the first location
       if(data.qty!==undefined)data.qty+=prev.data.qty||0;
-      for(const f of ['unit','level','slot'])if(prev.data[f]!==undefined&&prev.data.unit)data[f]=prev.data[f];
-      const where=loc?`${loc.unit}-${loc.level}-${LETTERS[loc.slot]}`:'';
+      for(const f of ['unit','level','slot','bin'])if(prev.data[f]!==undefined&&prev.data.unit)data[f]=prev.data[f];
+      const where=loc?locOf(loc.unit,loc.level,loc.bin):'';
       data.note=[prev.data.note,where&&`גם ב־${where}`].filter(Boolean).join(' · ');
     }
     out.set(key,{key,data,isNew:!ex});
@@ -1154,7 +1159,7 @@ function unitHTML(){
       <div class="card-top"><span class="pill" ${cssC(sel.brand)}>${BRANDS[sel.brand].label}</span><span class="code sku">${esc(sel.sku)}</span>${sel.demo?'<span class="q warn">דוגמה</span>':''}</div>
       <div class="name">${esc(sel.name)}</div>
       <div class="bigloc">${sel.valid?`<span class="code" id="locCode">${sel.loc}</span><button type="button" data-act="copy">העתק</button>`:`<span class="code none">${sel.unit?`המיקום הרשום (${esc(sel.unit)}) לא קיים במפה`:'עדיין לא שובץ במדף. לחצו "עריכה" כדי לבחור מיקום.'}</span>`}</div>
-      ${sel.valid?`<div class="facts"><span>${where(u)}</span><span>קומה <b>${sel.level}</b></span><span>תא <b>${LETTERS[sel.slot]}</b></span></div>`:''}
+      ${sel.valid?`<div class="facts"><span>${where(u)}</span><span>קומה <b>${sel.level}</b></span>${sel.bin?`<span>ארגז <b>${esc(sel.bin)}</b></span>`:''}</div>`:''}
       <div class="qtyrow">${edit?`<div class="stepper"><button type="button" data-act="dec" aria-label="פחות">−</button><input id="qtyIn" type="number" inputmode="numeric" min="0" value="${q}" aria-label="כמות במלאי"><button type="button" data-act="inc" aria-label="יותר">+</button></div>
         ${dirty?'<button class="btn primary small" data-act="saveqty">שמור כמות</button>':`<span class="q ${qtyClass(sel.qty)}">${qtyText(sel.qty)}</span>`}`
         :`<span class="q ${qtyClass(sel.qty)}" style="font-size:14px;padding:3px 12px">${qtyText(sel.qty)}</span>`}</div>
@@ -1170,19 +1175,19 @@ function unitHTML(){
     for(let s=0;s<u.slots;s++){
       const here=items.filter(i=>i.valid&&i.unit===u.id&&i.level===l&&i.slot===s);
       const on=sel&&sel.valid&&sel.level===l&&sel.slot===s;
-      cells.push(`<div class="cell${on?' on':''}"><span>${LETTERS[s]}</span>${here.map(i=>`<button class="it${sel===i?' on':''}" data-sku="${esc(i.key)}" ${cssC(i.brand)} title="${esc(i.name)}"><b>${esc(i.name)}</b><span class="code">${esc(i.sku)}</span></button>`).join('')}</div>`);
+      cells.push(`<div class="cell${on?' on':''}"><span>${u.slots>1?LETTERS[s]:''}</span>${here.map(i=>`<button class="it${sel===i?' on':''}" data-sku="${esc(i.key)}" ${cssC(i.brand)} title="${esc(i.name)}"><b>${esc(i.name)}</b><span class="code">${esc(i.sku)}</span></button>`).join('')}</div>`);
     }
     lv.push(`<div class="lvl${sel&&sel.valid&&sel.level===l?' on':''}"><div class="lvl-n"><b>${l}</b>קומה</div><div class="cells" style="--n:${u.slots}">${cells.join('')}</div></div>`);
   }
   const count=items.filter(i=>i.valid&&i.unit===u.id).length;
   return `<button class="back" data-home>→ חזרה</button>${card}
-  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.row?'מדף':'ארון'} <span class="code">${u.id}</span></h2></div>
+  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.type==='cabinet'?'ארון':'מדף <span class="code">'+u.id+'</span>'}</h2></div>
   <div class="shelf">${lv.join('')}</div>
   ${edit&&!sel?`<button class="btn" data-act="newhere">+ הוספת פריט למדף הזה</button>`:''}`;
 }
 function formHTML(){
   const f=state.form, u=unitById[f.unit];
-  const groups=[['L','צד שמאל'],['R','צד ימין'],['B','קיר אחורי'],['C','ארון בכניסה'],['M','ארון מגירות']];
+  const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון']];
   const dup=f.mode==='add'&&f.sku.trim()&&byKey[keyOf(f.sku)];
   return `<button class="back" data-act="cancel">→ ביטול</button>
   <div><p class="eyebrow">${f.mode==='add'?'פריט חדש':'עריכת פריט'}</p><h2>${f.mode==='add'?'הוספה למלאי':`<span class="code">${esc(f.sku)}</span>`}</h2></div>
@@ -1191,11 +1196,11 @@ function formHTML(){
     ${dup?`<p class="ferr">המק״ט כבר קיים במלאי, במיקום ${esc(dup.loc||dup.unit)}. <button type="button" class="btn small" data-act="editdup">ערוך אותו</button></p>`:''}
     <div class="field"><label for="f_name">שם הפריט</label><input type="text" id="f_name" value="${esc(f.name)}" placeholder="למשל מסנן שמן"></div>
     <div class="field"><span class="lab">יצרן</span><div class="seg brands">${Object.entries(BRANDS).map(([k,b])=>`<button type="button" data-brand="${k}" aria-pressed="${f.brand===k}" style="--c:${b.c}"><i></i>${b.label}</button>`).join('')}</div></div>
-    <div class="field"><label for="f_unit">מדף</label><select id="f_unit"><option value="">בחר מדף…</option>${groups.map(([s,t])=>`<optgroup label="${t}">${units.filter(x=>x.side===s).map(x=>`<option value="${x.id}" ${x.id===f.unit?'selected':''}>${x.id}${x.row?` · שורה ${x.row} · ${x.face?'גב':'חזית'}`:''}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="field"><label for="f_unit">מדף</label><select id="f_unit"><option value="">בחר מדף…</option>${groups.map(([s,t])=>`<optgroup label="${t}">${units.filter(x=>x.side===s).map(x=>`<option value="${x.id}" ${x.id===f.unit?'selected':''}>${x.id}</option>`).join('')}</optgroup>`).join('')}</select>
       <p class="hint">אפשר גם ללחוץ על המדף במודל.</p></div>
     ${u?`<div class="field"><span class="lab">קומה (1 = התחתונה)</span><div class="seg">${u.levels.map((_,i)=>`<button type="button" data-level="${i+1}" aria-pressed="${f.level===i+1}">${i+1}</button>`).join('')}</div></div>
-    <div class="field"><span class="lab">תא (A = הקרוב לשביל)</span><div class="seg">${Array.from({length:u.slots},(_,s)=>`<button type="button" data-slot="${s}" aria-pressed="${f.slot===s}">${LETTERS[s]}</button>`).join('')}</div></div>
-    <div class="preview"><span class="hint">המיקום:</span><span class="code">${u.id}-${f.level}-${LETTERS[f.slot]}</span></div>`:''}
+    <div class="field"><label for="f_bin">ארגז (לא חובה)</label><input type="text" id="f_bin" class="code" value="${esc(f.bin||'')}" placeholder="למשל b5" autocomplete="off"></div>
+    <div class="preview"><span class="hint">המיקום:</span><span class="code">${locOf(u.id,f.level,f.bin)}</span></div>`:''}
     <div class="field"><label for="f_qty">כמות במלאי</label><div class="stepper" style="align-self:flex-start"><button type="button" data-act="fdec" aria-label="פחות">−</button><input id="f_qty" type="number" inputmode="numeric" min="0" value="${esc(f.qty)}"><button type="button" data-act="finc" aria-label="יותר">+</button></div></div>
     <div class="field"><label for="f_note">הערה (לא חובה)</label><textarea id="f_note" placeholder="למשל: מתאים גם לדגם יורוקרגו">${esc(f.note)}</textarea></div>
     ${f.err?`<p class="ferr">${esc(f.err)}</p>`:''}
@@ -1219,7 +1224,7 @@ function renderKeepScroll(){const s=body.scrollTop;render();body.scrollTop=s;}
    ========================================================= */
 function openForm(mode,base={}){
   const it=mode==='edit'?curItem():null;
-  state.form=it?{mode,key:it.key,sku:it.sku,name:it.name,brand:it.brand,unit:it.valid?it.unit:'',level:it.level||1,slot:it.slot||0,qty:it.qty,note:it.note,orig:it}
+  state.form=it?{mode,key:it.key,sku:it.sku,name:it.name,brand:it.brand,unit:it.valid?it.unit:'',level:it.level||1,slot:0,bin:it.bin||'',qty:it.qty,note:it.note,orig:it}
     :{mode:'add',sku:'',name:'',brand:'GEN',unit:'',level:1,slot:0,qty:1,note:'',...base};
   state.view='form'; render(); openPanel(); body.scrollTop=0; syncFormHighlight(true);
 }
@@ -1234,8 +1239,8 @@ async function submitForm(){
   const qty=Math.max(0,Math.round(+f.qty||0));
   f.err=!f.sku?'חסר מק״ט.':!f.name?'חסר שם פריט.':!f.unit?'בחר מדף.':(f.mode==='add'&&byKey[keyOf(f.sku)])?'המק״ט כבר קיים במלאי.':'';
   if(f.err){renderKeepScroll();return;}
-  const loc=`${f.unit}-${f.level}-${LETTERS[f.slot]}`;
-  const doc={sku:f.sku,name:f.name,brand:f.brand,unit:f.unit,level:f.level,slot:f.slot,qty,note:f.note.trim(),updatedAt:Date.now(),updatedBy:myId};
+  const loc=locOf(f.unit,f.level,f.bin);
+  const doc={sku:f.sku,name:f.name,brand:f.brand,unit:f.unit,level:f.level,slot:0,bin:(f.bin||'').trim().toLowerCase(),qty,note:f.note.trim(),updatedAt:Date.now(),updatedBy:myId};
   const key=f.mode==='add'?keyOf(f.sku):f.key;
   state.busy=true; renderKeepScroll();
   try{
@@ -1268,9 +1273,9 @@ async function deleteDemo(){
   state.busy=false; state.demoArm=false; renderKeepScroll();
 }
 async function exportCsv(){
-  const head=['מק"ט','שם','יצרן','מיקום','מדף','קומה','תא','כמות','הערה','עודכן'];
+  const head=['מק"ט','שם','יצרן','מיקום','מדף','קומה','ארגז','כמות','הערה','עודכן'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const rows=[...items].sort((a,b)=>(a.loc||'').localeCompare(b.loc||'')).map(i=>[i.sku,i.name,BRANDS[i.brand].label,i.loc||'',i.unit,i.level,LETTERS[i.slot]||'',i.qty,i.note,i.updatedAt?new Date(i.updatedAt).toLocaleDateString('he-IL'):''].map(q).join(','));
+  const rows=[...items].sort((a,b)=>(a.loc||'').localeCompare(b.loc||'')).map(i=>[i.sku,i.name,BRANDS[i.brand].label,i.loc||'',i.unit,i.level,i.bin||'',i.qty,i.note,i.updatedAt?new Date(i.updatedAt).toLocaleDateString('he-IL'):''].map(q).join(','));
   const csv='\ufeff'+[head.map(q).join(','),...rows].join('\r\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download=`מלאי-מחסן-${new Date().toISOString().slice(0,10)}.csv`; document.body.append(a); a.click(); a.remove();
@@ -1333,6 +1338,7 @@ body.addEventListener('input',e=>{
     else if(t.id==='f_name')f.name=t.value;
     else if(t.id==='f_qty')f.qty=t.value;
     else if(t.id==='f_note')f.note=t.value;
+    else if(t.id==='f_bin'){f.bin=t.value;const pv=body.querySelector('.preview .code');if(pv)pv.textContent=locOf(f.unit,f.level,f.bin);}
   }else if(t.id==='qtyIn'){
     state.qtyDraft=Math.max(0,Math.round(+t.value||0));
     const it=curItem(), changed=state.qtyDraft!==it.qty, shown=!!body.querySelector('[data-act="saveqty"]');
