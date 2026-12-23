@@ -220,9 +220,11 @@ input[type=file]{color:var(--muted);font-size:14px}
 .scan-bar .code{background:var(--hazard);color:var(--hazard-ink);font-weight:700;font-size:22px;padding:4px 12px;border-radius:8px}
 .scan-title{flex:1;font-weight:700;font-size:17px}
 .scan-manual input{font-size:26px!important;padding:12px!important;letter-spacing:.04em}
-.scan-manual .abc{flex:none;padding:0 10px;font-size:13px}
+.scan-manual{flex-direction:column;gap:8px}
+.scan-manual .add-row{display:flex;gap:8px}
+.scan-manual .abc{flex:none;width:72px;font-size:15px}
 .scan-manual .abc[aria-pressed="true"]{background:var(--hazard);color:var(--hazard-ink)}
-.scan-manual .primary{flex:none;font-size:18px;padding:0 18px}
+.scan-manual .primary{flex:1;font-size:26px;font-weight:800;min-height:68px;border-radius:12px}
 .cam-toggle{margin-top:8px}
 .scan-cam{position:relative;height:46vh;flex:none;overflow:hidden;background:#000;border-radius:12px}
 .scan-cam video{width:100%;height:100%;object-fit:cover;display:block}
@@ -305,14 +307,14 @@ input[type=file]{color:var(--muted);font-size:14px}
   <section class="scan" id="scan" hidden aria-label="ספירה">
     <div class="scan-bar"><span class="code" id="scanLocCode"></span><span class="scan-title">ספירה</span><button type="button" class="btn" id="scanClose">סיום</button></div>
     <div class="scan-panel">
+      <form class="scan-manual" id="scanManualForm" autocomplete="off" novalidate>
+        <input id="scanManual" class="code" dir="ltr" inputmode="numeric" enterkeyhint="done" placeholder="הקלידו מק״ט" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="מק״ט">
+        <div class="add-row"><button type="button" class="btn abc" id="scanAbc" aria-pressed="false" title="מקלדת עם אותיות">ABC</button>
+        <button type="submit" class="btn primary" id="scanManualGo">＋ הוסף</button></div>
+      </form>
       <div class="scan-row"><label for="scanUnit">מדף</label><select id="scanUnit"></select><div class="seg" id="scanLevels"></div></div>
       <div class="scan-row"><label for="scanBin">ארגז</label><input id="scanBin" class="code" placeholder="למשל b5" autocomplete="off" spellcheck="false" style="width:130px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)"></div>
       <div class="scan-brands" id="scanBrands"></div>
-      <form class="scan-manual" id="scanManualForm" autocomplete="off" novalidate>
-        <input id="scanManual" class="code" dir="ltr" inputmode="numeric" enterkeyhint="done" placeholder="הקלידו מק״ט" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="מק״ט">
-        <button type="button" class="btn abc" id="scanAbc" aria-pressed="false" title="מקלדת עם אותיות">ABC</button>
-        <button type="submit" class="btn primary" id="scanManualGo">הוסף</button>
-      </form>
       <p class="hint" id="scanHint">מקלידים את המק״ט ולוחצים <b>הוסף</b>. אותו מק״ט שוב באותו מיקום מוסיף 1 לכמות. לאותיות (M, AA, E) לוחצים ABC.</p>
       <div class="scan-card" id="scanCard"></div>
       <h3 style="margin:4px 0 0">בסבב הזה: <span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
