@@ -397,6 +397,8 @@ const WALL_X=AISLE/2+RL+0.45;
    Helpers
    ========================================================= */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
+const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 const keyOf=sku=>{let k=String(sku).trim().toUpperCase().replace(/[^A-Z0-9_\-.~:@+]/g,'_');if(/^\.+$/.test(k))k='_'+k;return k.slice(0,190);};
 const norm=s=>String(s).toLowerCase().replace(/[\s\-_.\/]/g,'');
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
@@ -854,6 +856,7 @@ function renderScanControls(){
   $s('scanLocCode').textContent=scanLoc();
   saveScanPrefs();
 }
+const scanRows=()=>{const seen=new Set();return scan.session.filter(x=>byKey[x.key]&&!seen.has(x.key)&&seen.add(x.key));};
 function renderScanCard(){
   const e=scan.last, card=$s('scanCard');
   if(!e){card.innerHTML='<p class="hint">מכוונים את המסגרת הצהובה אל המק״ט על המדבקה, ומחזיקים יציב שנייה. כשמק״ט מזוהה, נשמע צפצוף והוא נכנס למערכת.</p>';}
@@ -861,13 +864,13 @@ function renderScanCard(){
     const it=byKey[e.key];
     const qty=it?it.qty:e.qty;
     card.innerHTML=`<div class="sc-top"><span class="pill" ${cssC(e.brand)}>${BRANDS[e.brand]?.label||e.brand}</span><span class="code sc-sku">${esc(e.sku)}</span>
-      <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':'כבר היה במערכת'}</span></div>
-      ${!e.isNew&&e.prevLoc&&e.prevLoc!==e.loc?`<p class="hint">רשום במיקום <span class="code">${e.prevLoc}</span>. <button type="button" class="btn small" data-sc="move">העבר ל־${e.loc}</button></p>`:''}
+      <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':'נספר שוב'} · <span class="code">${e.loc}</span></span></div>
+      ${e.others?.length?`<p class="hint">המק״ט הזה רשום גם ב־<span class="code">${e.others.join(', ')}</span>. כאן נרשם בנפרד.</p>`:''}
       <div class="sc-row"><div class="stepper"><button type="button" data-sc="dec" aria-label="פחות">−</button><input id="scQty" type="number" inputmode="numeric" min="0" value="${qty}" aria-label="כמות"><button type="button" data-sc="inc" aria-label="יותר">+</button></div>
       <input type="text" id="scName" class="sc-name" placeholder="שם הפריט (לא חובה)" value="${esc(it?.name||'')}"></div>
-      <div class="actions">${e.isNew?'<button type="button" class="btn small danger" data-sc="undo">ביטול, זה לא נכון</button>':''}</div>`;
+      <div class="actions"><button type="button" class="btn small danger" data-sc="undo">${e.isNew?'ביטול, זה לא נכון':'ביטול הספירה הזו (−1)'}</button></div>`;
   }
-  $s('scanList').innerHTML=scan.session.slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
+  $s('scanList').innerHTML=scanRows().slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
   $s('scanCount').textContent=scan.session.length;
 }
 function beep(){
@@ -935,20 +938,24 @@ function handleScanText(text){
     s.hits++; s.t=now; scan.seen.set(k,s);
     if(!s.done&&s.hits>=2){s.done=true;acceptScan(f);} // seen in two frames: a stray misread rarely repeats
   }
-  for(const [k,s] of scan.seen)if(!s.done&&now-s.t>4000)scan.seen.delete(k);
+  // a label counts again only after it left the frame for 2.5 s: a second box of the same part adds 1
+  for(const [k,s] of scan.seen)if(now-s.t>(s.done?2500:4000))scan.seen.delete(k);
 }
 async function acceptScan(f,manual){
   beep();
-  const key=keyOf(f.sku), ex=byKey[key], L={...scan.loc}, loc=scanLoc();
-  const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,prevLoc:ex?.loc||null,qty:ex?ex.qty:1};
+  const L={...scan.loc}, loc=scanLoc(), key=itemKey(f.sku,loc), ex=byKey[key];
+  const others=items.filter(it=>it.sku===f.sku&&it.key!==key).map(it=>it.loc).filter(Boolean);
+  const qty=ex?(+ex.qty||0)+1:1;
+  const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,qty,others};
   scan.last=e; scan.session.unshift(e); renderScanCard();
-  scanStatus(`${f.sku} ${ex?'כבר במערכת':'נוסף'} · ${loc}`);
-  if(!ex){
-    try{
-      await db.collection(ITEMS).doc(key).set({sku:f.sku,name:'',brand:f.brand,unit:L.unit,level:L.level,slot:0,bin:L.bin||'',qty:1,note:manual?'':'נסרק במצלמה',demo:false,updatedAt:Date.now(),updatedBy:myId});
+  scanStatus(`${f.sku} · ${loc} · ${ex?`נספר שוב, כמות ${qty}`:'נוסף'}`);
+  try{
+    if(ex){await db.collection(ITEMS).doc(key).update({qty,updatedAt:Date.now(),updatedBy:myId});addLog('qty',f.sku,`נספר שוב · ${loc} · ${qty}`);}
+    else{
+      await db.collection(ITEMS).doc(key).set({sku:f.sku,name:'',brand:f.brand,unit:L.unit,level:L.level,slot:0,bin:L.bin||'',qty:1,note:manual?'הוקלד ידנית':'נסרק במצלמה',demo:false,updatedAt:Date.now(),updatedBy:myId});
       addLog('add',f.sku,`נסרק · ${loc}`);
-    }catch(err){writeFailed(err);}
-  }
+    }
+  }catch(err){writeFailed(err);}
 }
 let scanQtyT;
 async function setScanQty(q){
@@ -969,10 +976,10 @@ document.getElementById('scan').addEventListener('click',async e=>{
   if(b.id==='scanClose')return closeScan();
   if(b.id==='scanCopy'){
     if(!scan.session.length){toast('עוד לא נסרק כלום');return;}
-    const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...scan.session.slice().reverse().map(x=>{const it=byKey[x.key];return [x.sku,BRANDS[x.brand]?.label||x.brand,x.loc,it?it.qty:x.qty,it?.name||''].join('\t');})];
+    const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...scanRows().reverse().map(x=>{const it=byKey[x.key];return [x.sku,BRANDS[x.brand]?.label||x.brand,x.loc,it?it.qty:x.qty,it?.name||''].join('\t');})];
     const txt='רשימת סריקה מהמחסן, לבדיקה:\n'+lines.join('\n');
     const fallback=()=>{$s('scanCopyBox').innerHTML='<textarea class="cp" id="scanCopyText" readonly style="width:100%;height:90px"></textarea>';const t=$s('scanCopyText');t.value=txt;t.focus();t.select();toast('סמנו את הטקסט והעתיקו');};
-    try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scan.session.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
+    try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scanRows().length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
   if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const f2=findSkus(v,scan.brand,RACK_BRAND[scan.loc.unit])[0];return acceptScan({sku:f2?f2.sku:v.toUpperCase(),brand:scan.brand!=='AUTO'?scan.brand:(f2?.brand||'GEN')},true);}
@@ -980,7 +987,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
   if(a==='move'){const L=scan.loc;try{await db.collection(ITEMS).doc(ent.key).update({unit:L.unit,level:L.level,slot:0,bin:L.bin||'',updatedAt:Date.now(),updatedBy:myId});addLog('move',ent.sku,`מ־${ent.prevLoc} ל־${ent.loc}`);ent.prevLoc=ent.loc;toast('הועבר');renderScanCard();}catch(err){writeFailed(err);}return;}
-  if(a==='undo'){try{await db.collection(ITEMS).doc(ent.key).delete();}catch(err){writeFailed(err);}
+  if(a==='undo'){try{if(ent.isNew)await db.collection(ITEMS).doc(ent.key).delete();else{const it=byKey[ent.key];await db.collection(ITEMS).doc(ent.key).update({qty:Math.max(0,(+(it?.qty??ent.qty)||0)-1),updatedAt:Date.now(),updatedBy:myId});}}catch(err){writeFailed(err);}
     scan.session.shift(); scan.seen.delete(ent.loc+'|'+ent.sku); scan.last=null; renderScanCard(); scanStatus('בוטל');}
 });
 document.getElementById('scan').addEventListener('change',async e=>{
@@ -1011,18 +1018,13 @@ function impPlan(){
   const im=state.imp, m=im.map, cell=(r,k)=>m[k]>=0?String(r[m[k]]??'').trim():'';
   const out=new Map(); let noLoc=0;
   for(const r of im.rows){
-    const sku=cell(r,'sku'); if(!sku)continue; const key=keyOf(sku); const ex=byKey[key];
+    const sku=cell(r,'sku'); if(!sku)continue; const loc=parseLoc(cell(r,'loc')); const key=itemKey(sku,loc?locOf(loc.unit,loc.level,loc.bin):''); const ex=byKey[key];
     const data={sku,name:cell(r,'name')||ex?.name||'',brand:brandFrom(cell(r,'brand'))||ex?.brand||'GEN',updatedAt:Date.now(),updatedBy:myId,demo:false};
     const qs=cell(r,'qty').replace(/[^\d.-]/g,''); if(qs!=='')data.qty=Math.max(0,Math.round(+qs)||0); else if(!ex)data.qty=0;
-    const loc=parseLoc(cell(r,'loc')); if(loc)Object.assign(data,loc); else if(!ex){Object.assign(data,{unit:'',level:0,slot:0});noLoc++;}
+    if(loc)Object.assign(data,loc); else if(!ex){Object.assign(data,{unit:'',level:0,slot:0});noLoc++;}
     if(!ex)data.note='';
     const prev=out.get(key);
-    if(prev){ // same part counted in more than one spot: add up the quantities, keep the first location
-      if(data.qty!==undefined)data.qty+=prev.data.qty||0;
-      for(const f of ['unit','level','slot','bin'])if(prev.data[f]!==undefined&&prev.data.unit)data[f]=prev.data[f];
-      const where=loc?locOf(loc.unit,loc.level,loc.bin):'';
-      data.note=[prev.data.note,where&&`גם ב־${where}`].filter(Boolean).join(' · ');
-    }
+    if(prev&&data.qty!==undefined)data.qty+=prev.data.qty||0; // same part twice in the same spot: add up
     out.set(key,{key,data,isNew:!ex});
   }
   const ops=[...out.values()];
@@ -1197,13 +1199,13 @@ function unitHTML(){
 function formHTML(){
   const f=state.form, u=unitById[f.unit];
   const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון']];
-  const dup=f.mode==='add'&&f.sku.trim()&&byKey[keyOf(f.sku)];
+  const dup=f.mode==='add'&&f.sku.trim()&&byKey[fKey(f)];
   return `<button class="back" data-act="cancel">→ ביטול</button>
   <div><p class="eyebrow">${f.mode==='add'?'פריט חדש':'עריכת פריט'}</p><h2>${f.mode==='add'?'הוספה למלאי':`<span class="code">${esc(f.sku)}</span>`}</h2></div>
   <form class="form" id="itemForm" novalidate>
     <div class="field"><label for="f_sku">מק״ט</label><input type="text" id="f_sku" class="code" value="${esc(f.sku)}" ${f.mode==='edit'?'readonly':''} autocomplete="off" spellcheck="false" placeholder="למשל 5801592275"></div>
     ${dup?`<p class="ferr">המק״ט כבר קיים במלאי, במיקום ${esc(dup.loc||dup.unit)}. <button type="button" class="btn small" data-act="editdup">ערוך אותו</button></p>`:''}
-    <div class="field"><label for="f_name">שם הפריט</label><input type="text" id="f_name" value="${esc(f.name)}" placeholder="למשל מסנן שמן"></div>
+    <div class="field"><label for="f_name">שם הפריט (לא חובה)</label><input type="text" id="f_name" value="${esc(f.name)}" placeholder="למשל מסנן שמן"></div>
     <div class="field"><span class="lab">יצרן</span><div class="seg brands">${Object.entries(BRANDS).map(([k,b])=>`<button type="button" data-brand="${k}" aria-pressed="${f.brand===k}" style="--c:${b.c}"><i></i>${b.label}</button>`).join('')}</div></div>
     <div class="field"><label for="f_unit">מדף</label><select id="f_unit"><option value="">בחר מדף…</option>${groups.map(([s,t])=>`<optgroup label="${t}">${units.filter(x=>x.side===s).map(x=>`<option value="${x.id}" ${x.id===f.unit?'selected':''}>${x.id}</option>`).join('')}</optgroup>`).join('')}</select>
       <p class="hint">אפשר גם ללחוץ על המדף במודל.</p></div>
@@ -1246,11 +1248,11 @@ async function submitForm(){
   const f=state.form;
   f.sku=f.sku.trim(); f.name=f.name.trim();
   const qty=Math.max(0,Math.round(+f.qty||0));
-  f.err=!f.sku?'חסר מק״ט.':!f.name?'חסר שם פריט.':!f.unit?'בחר מדף.':(f.mode==='add'&&byKey[keyOf(f.sku)])?'המק״ט כבר קיים במלאי.':'';
+  f.err=!f.sku?'חסר מק״ט.':!f.unit?'בחר מדף.':(f.mode==='add'&&byKey[fKey(f)])?'המק״ט כבר רשום במיקום הזה.':'';
   if(f.err){renderKeepScroll();return;}
   const loc=locOf(f.unit,f.level,f.bin);
   const doc={sku:f.sku,name:f.name,brand:f.brand,unit:f.unit,level:f.level,slot:0,bin:(f.bin||'').trim().toLowerCase(),qty,note:f.note.trim(),updatedAt:Date.now(),updatedBy:myId};
-  const key=f.mode==='add'?keyOf(f.sku):f.key;
+  const key=f.mode==='add'?fKey(f):f.key;
   state.busy=true; renderKeepScroll();
   try{
     await db.collection(ITEMS).doc(key).set(doc);
@@ -1305,7 +1307,7 @@ body.addEventListener('click',e=>{
     if(a==='fdec'||a==='finc'){f.qty=Math.max(0,(Math.round(+f.qty)||0)+(a==='finc'?1:-1));return renderKeepScroll();}
     if(a==='cancel'){const k=f.key;state.form=null;if(k&&byKey[k])return selectItem(byKey[k]);return goHome();}
     if(a==='del'){if(!f.delArm){f.delArm=true;return renderKeepScroll();}return deleteItem();}
-    if(a==='editdup'){state.itemKey=keyOf(f.sku);return openForm('edit');}
+    if(a==='editdup'){state.itemKey=fKey(f);return openForm('edit');}
     return;
   }
   if(t.dataset.sku){const it=byKey[t.dataset.sku]; if(it)selectItem(it); return;}
@@ -1340,8 +1342,8 @@ body.addEventListener('input',e=>{
   if(state.view==='form'){
     const f=state.form;
     if(t.id==='f_sku'){
-      const had=!!(f.mode==='add'&&f.sku.trim()&&byKey[keyOf(f.sku)]); f.sku=t.value;
-      const has=!!(f.mode==='add'&&f.sku.trim()&&byKey[keyOf(f.sku)]);
+      const had=!!(f.mode==='add'&&f.sku.trim()&&byKey[fKey(f)]); f.sku=t.value;
+      const has=!!(f.mode==='add'&&f.sku.trim()&&byKey[fKey(f)]);
       if(had!==has){const pos=t.selectionStart;renderKeepScroll();const n=document.getElementById('f_sku');n.focus();n.setSelectionRange(pos,pos);}
     }
     else if(t.id==='f_name')f.name=t.value;
