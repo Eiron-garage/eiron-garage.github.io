@@ -401,7 +401,9 @@ for(const side of ['L','R']){
   });
 }
 const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
-units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+RL+0.45)+0.09+0.27,z:-0.6,rot:Math.PI/2,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1});
+// By the entrance on the left (photo): rack A is shorter, and the beige two-door cabinet stands beside it, in line, facing the entrance.
+{ const A=units.find(u=>u.id==='A'); A.w=RL-1.15; A.x=-(AISLE/2+A.w/2);
+  units.push({id:'ארון',side:'C',type:'cabinet',x:A.x-A.w/2-0.06-0.5,z:A.z+RD/2-0.25,rot:0,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1}); }
 // Extra spots with no levels (belts on the walls, the floor). The location is just the name.
 {
   const byId=Object.fromEntries(units.map(u=>[u.id,u])), N=byId.N, O=byId.O, E=byId.E, W=byId.W;
@@ -425,7 +427,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23e';
+const BUILD='2026-12-23f';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -476,10 +478,11 @@ function canvasTex(w,h,draw,repeat){const c=document.createElement('canvas');c.w
 const matRack=M('#1c1e21',{metalness:.45,roughness:.5});
 const matDeck=M('#2b2e32',{metalness:.3,roughness:.65});
 const matBin=M('#2f5bd3',{roughness:.5});
-const matCab=M('#7f868d',{metalness:.5,roughness:.45});
+const matCab=M('#8f7f6d',{metalness:.3,roughness:.55});
 const matDoor=M('#8b9299',{metalness:.5,roughness:.4,side:THREE.DoubleSide});
 const matWall=M('#d9d6cf',{roughness:.95});
-const SHARED=new Set([matRack,matDeck,matBin,matCab,matDoor]);
+const matCabDoor=M('#a39482',{roughness:.6,metalness:.25,transparent:true,opacity:.72});
+const SHARED=new Set([matRack,matDeck,matBin,matCab,matDoor,matCabDoor]);
 
 // floor: worn concrete
 const floorTex=canvasTex(512,512,(x,w,h)=>{
@@ -587,10 +590,10 @@ function buildUnit(u){
     [[u.w,t,u.d,0,t/2,0],[u.w,t,u.d,0,u.h-t/2,0],[t,u.h,u.d,-u.w/2+t/2,u.h/2,0],[t,u.h,u.d,u.w/2-t/2,u.h/2,0],[u.w,u.h,t,0,u.h/2,-u.d/2+t/2]]
       .forEach(([w,h,d,x,y,z])=>{const m=add(box(w,h,d,matCab));m.position.set(x,y,z);});
     for(const y of u.levels.slice(1)){const s=add(box(u.w-2*t,0.02,u.d-t,matCab));s.position.set(0,y,0);}
-    [-1,1].forEach(sd=>{ // two doors swung open
-      const hinge=new THREE.Group(); hinge.position.set(sd*u.w/2,0,u.d/2); hinge.rotation.y=sd*-1.9; g.add(hinge);
-      const dr=box(u.w/2-0.01,u.h-0.02,0.02,matDoor); dr.position.set(-sd*(u.w/4),u.h/2,0); hinge.add(dr);
-      const hd=box(0.015,0.16,0.03,M('#222')); hd.position.set(-sd*(u.w/2-0.06),u.h*0.55,0.02); hinge.add(hd);
+    [-1,1].forEach(sd=>{ // two doors, closed (see-through a little so the parts inside still show)
+      const hinge=new THREE.Group(); hinge.position.set(sd*u.w/2,0,u.d/2); hinge.rotation.y=0; g.add(hinge);
+      const dr=box(u.w/2-0.012,u.h-0.04,0.02,matCabDoor); dr.position.set(-sd*(u.w/4),u.h/2,0.01); hinge.add(dr);
+      if(sd>0){const hd=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.01,8,16),M('#2a2a2a',{metalness:.6}));hd.position.set(-sd*(u.w/2-0.05),u.h*0.5,0.03);hinge.add(hd);}
       tag(hinge,u);
     });
   }else{
