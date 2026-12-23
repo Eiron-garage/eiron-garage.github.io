@@ -215,11 +215,19 @@ button.stat:hover{border-color:var(--hazard)}
 .maprow{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .maprow select{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
 input[type=file]{color:var(--muted);font-size:14px}
-.scan{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
-.scan-cam{position:relative;flex:0 0 46%;overflow:hidden;background:#000}
+.scan{position:fixed;inset:0;z-index:30;background:var(--panel);display:flex;flex-direction:column}
+.scan-bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg,#111);border-bottom:1px solid var(--line)}
+.scan-bar .code{background:var(--hazard);color:var(--hazard-ink);font-weight:700;font-size:22px;padding:4px 12px;border-radius:8px}
+.scan-title{flex:1;font-weight:700;font-size:17px}
+.scan-manual input{font-size:26px!important;padding:12px!important;letter-spacing:.04em}
+.scan-manual .abc{flex:none;padding:0 10px;font-size:13px}
+.scan-manual .abc[aria-pressed="true"]{background:var(--hazard);color:var(--hazard-ink)}
+.scan-manual .primary{flex:none;font-size:18px;padding:0 18px}
+.cam-toggle{margin-top:8px}
+.scan-cam{position:relative;height:46vh;flex:none;overflow:hidden;background:#000;border-radius:12px}
 .scan-cam video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-frame{position:absolute;left:7%;right:7%;top:30%;height:36%;border:3px solid var(--hazard);border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
-.scan-top{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scan-top-unused{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .scan-top .code{background:var(--hazard);color:var(--hazard-ink);font-weight:700;font-size:18px;padding:4px 10px;border-radius:8px}
 .scan-msg{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;font-size:14px;font-weight:500;color:#fff;text-shadow:0 1px 3px #000}
 .scan-msg.bad{color:#ffb4b4}
@@ -294,22 +302,28 @@ input[type=file]{color:var(--muted);font-size:14px}
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <section class="scan" id="scan" hidden aria-label="סריקה חיה">
-    <div class="scan-cam">
-      <video id="scanVideo" playsinline muted autoplay></video>
-      <div class="scan-frame" id="scanFrame"></div>
-      <div class="scan-top"><span class="code" id="scanLocCode"></span><button type="button" class="btn" id="scanClose">סיום</button></div>
-      <div class="scan-msg" id="scanMsg"></div>
-    </div>
+  <section class="scan" id="scan" hidden aria-label="ספירה">
+    <div class="scan-bar"><span class="code" id="scanLocCode"></span><span class="scan-title">ספירה</span><button type="button" class="btn" id="scanClose">סיום</button></div>
     <div class="scan-panel">
       <div class="scan-row"><label for="scanUnit">מדף</label><select id="scanUnit"></select><div class="seg" id="scanLevels"></div></div>
       <div class="scan-row"><label for="scanBin">ארגז</label><input id="scanBin" class="code" placeholder="למשל b5" autocomplete="off" spellcheck="false" style="width:130px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)"></div>
       <div class="scan-brands" id="scanBrands"></div>
+      <form class="scan-manual" id="scanManualForm" autocomplete="off" novalidate>
+        <input id="scanManual" class="code" dir="ltr" inputmode="numeric" enterkeyhint="done" placeholder="הקלידו מק״ט" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="מק״ט">
+        <button type="button" class="btn abc" id="scanAbc" aria-pressed="false" title="מקלדת עם אותיות">ABC</button>
+        <button type="submit" class="btn primary" id="scanManualGo">הוסף</button>
+      </form>
+      <p class="hint" id="scanHint">מקלידים את המק״ט ולוחצים <b>הוסף</b>. אותו מק״ט שוב באותו מיקום מוסיף 1 לכמות. לאותיות (M, AA, E) לוחצים ABC.</p>
       <div class="scan-card" id="scanCard"></div>
-      <div class="scan-manual"><input id="scanManual" class="code" placeholder="לא נקרא? הקלידו מק״ט" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="scanManualGo">הוסף</button></div>
-      <h3 style="margin:4px 0 0">נסרקו בסבב הזה: <span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
+      <h3 style="margin:4px 0 0">בסבב הזה: <span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
       <div id="scanCopyBox"></div>
       <ul class="scan-list" id="scanList"></ul>
+      <button type="button" class="btn cam-toggle" id="scanCamBtn">📷 סריקה במצלמה</button>
+      <div class="scan-cam" id="scanCam" hidden>
+        <video id="scanVideo" playsinline muted autoplay></video>
+        <div class="scan-frame" id="scanFrame"></div>
+        <div class="scan-msg" id="scanMsg"></div>
+      </div>
     </div>
   </section>
 
@@ -888,23 +902,39 @@ function renderScanCard(){
   $s('scanList').innerHTML=scanRows().slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
   $s('scanCount').textContent=scan.session.length;
 }
-// iPhone: the sound stops after leaving the page (e.g. switching to another app) until it is woken again,
-// and the silent switch mutes it unless the page asks for playback audio
+// Sound. iPhone silences a Web Audio context after the app was left and does not always bring it back,
+// so the beeps are small WAV files played by <audio> elements, unlocked by a tap and re-unlocked on every tap.
+function wavBeep(n){
+  const rate=22050, one=Math.round(rate*.11), gap=Math.round(rate*.07), len=n*one+(n-1)*gap, buf=new ArrayBuffer(44+len*2), v=new DataView(buf);
+  const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+len*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++){const k=i%(one+gap), on=k<one, env=on?Math.min(1,k/200,(one-k)/200):0; v.setInt16(44+i*2,on?Math.sin(2*Math.PI*1250*i/rate)*12000*env:0,true);}
+  const a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))); a.preload='auto'; return a;
+}
+const sounds={one:null,two:null,unlocked:false};
 function wakeAudio(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
-  try{const a=scan.audio||(scan.audio=new (window.AudioContext||window.webkitAudioContext)());if(a.state!=='running')a.resume?.();}catch{}
+  if(!sounds.one){sounds.one=wavBeep(1);sounds.two=wavBeep(2);}
+  if(sounds.unlocked)return; sounds.unlocked=true;
+  for(const a of [sounds.one,sounds.two]){ // a silent play inside a tap unlocks the element
+    try{a._real=false;a.muted=true;const p=a.play();p?.then?.(()=>{if(!a._real){a.pause();a.currentTime=0;}a.muted=false;}).catch(()=>{a.muted=false;sounds.unlocked=false;});}catch{}
+  }
 }
-function beep(){
-  try{wakeAudio();const a=scan.audio;
-    const o=a.createOscillator(),g=a.createGain();o.frequency.value=1250;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);}catch{}
-  try{navigator.vibrate?.(90);}catch{}
+function playSound(a){try{a._real=true;a.muted=false;a.currentTime=0;a.play()?.catch?.(()=>{});}catch{}}
+function beep(n){
+  if(!sounds.one)wakeAudio();
+  playSound(n===2?sounds.two:sounds.one);
+  try{navigator.vibrate?.(n===2?[70,60,70]:90);}catch{}
 }
-document.addEventListener('pointerdown',()=>{if(scan.on||!$s('scan').hidden)wakeAudio();},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$s('scan').hidden)wakeAudio();});
+document.addEventListener('touchstart',()=>{if(!$s('scan').hidden)wakeAudio();},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sounds.one=null;sounds.two=null;sounds.unlocked=false;}}); // back in the app: fresh sounds, unlocked by the next tap
 async function openScan(){
   if(!canWrite){toast('צריך להיכנס עם סיסמת המחסן');return;}
-  $s('scan').hidden=false; renderScanControls(); renderScanCard(); scanStatus('מפעיל מצלמה…');
-  wakeAudio();
+  $s('scan').hidden=false; renderScanControls(); renderScanCard(); wakeAudio(); focusManual();
+}
+async function startCam(){
+  $s('scanCam').hidden=false; $s('scanCamBtn').textContent='עצירת המצלמה'; scanStatus('מפעיל מצלמה…');
   try{
     scan.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){scanStatus('אין גישה למצלמה. צריך לאשר לאתר להשתמש במצלמה (בהגדרות הדפדפן) ולנסות שוב.',true);return;}
@@ -924,12 +954,15 @@ async function openScan(){
   }
   scan.on=true; scanStatus('מכוונים את המסגרת אל המק״ט'); loopScan();
 }
-function closeScan(){
+function stopCam(){
   scan.on=false; clearTimeout(scan.timer);
   scan.stream?.getTracks().forEach(t=>t.stop()); scan.stream=null;
   try{scan.wake?.release?.();}catch{} scan.wake=null;
-  $s('scan').hidden=true; renderKeepScroll();
+  $s('scanCam').hidden=true; $s('scanCamBtn').textContent='📷 סריקה במצלמה';
 }
+function closeScan(){ stopCam(); $s('scan').hidden=true; renderKeepScroll(); }
+// keep the keyboard up: focus the part-number box after every tap in the count screen
+function focusManual(){const m=$s('scanManual'); if(!scan.on&&document.activeElement!==m&&document.activeElement?.id!=='scanBin')m.focus({preventScroll:true});}
 async function loopScan(){
   if(!scan.on)return;
   if(!document.hidden&&!scan.busy){scan.busy=true;try{await readFrame();}catch(e){console.error(e);}scan.busy=false;}
@@ -974,10 +1007,9 @@ function manualSku(v){
   return {sku,brand};
 }
 async function acceptScan(f,manual){
-  beep();
   const L={...scan.loc}, loc=scanLoc(), key=itemKey(f.sku,loc), ex=byKey[key];
   const others=items.filter(it=>it.sku===f.sku&&it.key!==key).map(it=>it.loc).filter(Boolean);
-  if(ex)setTimeout(beep,180); // two beeps: counted again, quantity +1
+  beep(ex?2:1); // two beeps: counted again, quantity +1
   const qty=ex?(+ex.qty||0)+1:1;
   const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,qty,others};
   scan.last=e; scan.session.unshift(e); renderScanCard();
@@ -1003,20 +1035,23 @@ document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=
 document.getElementById('scanBin').addEventListener('input',e=>{scan.loc.bin=e.target.value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);$s('scanLocCode').textContent=scanLoc();saveScanPrefs();});
 document.getElementById('scan').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return;
-  if(b.dataset.lv){scan.loc.level=+b.dataset.lv;return renderScanControls();}
+  if(b.dataset.lv){scan.loc.level=+b.dataset.lv;renderScanControls();return focusManual();}
   if(b.dataset.sl){scan.loc.slot=+b.dataset.sl;return renderScanControls();}
-  if(b.dataset.br){scan.brand=b.dataset.br;scan.seen.clear();return renderScanControls();}
+  if(b.dataset.br){scan.brand=b.dataset.br;scan.seen.clear();renderScanControls();return focusManual();}
+  if(b.id==='scanCamBtn'){if(scan.stream||!$s('scanCam').hidden){stopCam();return focusManual();}return startCam();}
+  if(b.id==='scanAbc'){const m=$s('scanManual'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);
+    m.setAttribute('inputmode',on?'text':'numeric');
+    m.blur(); setTimeout(()=>m.focus(),30); return;}
   if(b.id==='scanClose')return closeScan();
   if(b.id==='scanCopy'){
-    if(!scan.session.length){toast('עוד לא נסרק כלום');return;}
     const here=items.filter(it=>it.unit===scan.loc.unit&&it.level===scan.loc.level).sort((a,b)=>a.sku.localeCompare(b.sku));
+    if(!here.length){toast(`אין עדיין פריטים ב־${scanLoc()}`);return;}
     const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...here.map(it=>[it.sku,BRANDS[it.brand]?.label||it.brand,it.loc,it.qty,it.name||''].join('\t'))];
     const txt=`רשימת סריקה מהמחסן, לבדיקה: ${scan.loc.unit}${unitById[scan.loc.unit]?.type==='spot'?'':scan.loc.level} (${here.length} שורות)\n`+lines.join('\n');
     const fallback=()=>{$s('scanCopyBox').innerHTML='<textarea class="cp" id="scanCopyText" readonly style="width:100%;height:90px"></textarea>';const t=$s('scanCopyText');t.value=txt;t.focus();t.select();toast('סמנו את הטקסט והעתיקו');};
     try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${here.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
-  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';return acceptScan(manualSku(v),true);}
   const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
@@ -1028,7 +1063,13 @@ document.getElementById('scan').addEventListener('change',async e=>{
   if(e.target.id==='scQty')return setScanQty(e.target.value);
   if(e.target.id==='scName'&&scan.last){try{await db.collection(ITEMS).doc(scan.last.key).update({name:e.target.value.trim()});}catch(err){writeFailed(err);}}
 });
-document.getElementById('scanManual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$s('scanManualGo').click();}});
+document.getElementById('scanManualForm').addEventListener('submit',e=>{
+  e.preventDefault(); const m=$s('scanManual'), v=m.value.trim(); m.focus({preventScroll:true});
+  if(!v)return; m.value=''; acceptScan(manualSku(v),true);
+});
+// tapping these must not close the keyboard
+for(const id of ['scanManualGo','scanAbc'])document.getElementById(id).addEventListener('pointerdown',e=>e.preventDefault());
+document.getElementById('scanManual').addEventListener('input',e=>{const t=e.target,v=t.value.toUpperCase();if(v!==t.value)t.value=v;});
 
 /* ---------- Import from Google Sheets / Excel (CSV) ---------- */
 const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/i],['name','שם / תיאור',/שם|תיאור|name|desc/i],['qty','כמות',/כמות|qty|quant|מלאי|יתרה/i],['brand','יצרן',/יצרן|מותג|brand|make|ספק/i],['loc','מיקום',/מיקום|location|מדף|loc/i]];
@@ -1170,7 +1211,7 @@ function homeHTML(){
     <button class="stat bad" data-act="out"><b>${out.length}</b><span>אזלו</span></button>
     <button class="stat warn" data-act="low"><b>${low.length}</b><span>מלאי נמוך</span></button>
   </div>`:(dataProblem?'':'<p class="hint">טוען את המלאי…</p>')}
-  ${edit?`<button class="btn primary" data-act="scan" style="font-size:17px;padding:14px">📷 סריקה חיה במצלמה</button><div class="actions"><button class="btn grow" data-act="new">+ הוספת פריט</button><button class="btn" data-act="import">ייבוא מ־Sheets</button>${items.length?'<button class="btn" data-act="csv">ייצוא לאקסל</button>':''}</div>`:''}
+  ${edit?`<button class="btn primary" data-act="scan" style="font-size:17px;padding:14px">🔢 ספירת מלאי</button><div class="actions"><button class="btn grow" data-act="new">+ הוספת פריט</button><button class="btn" data-act="import">ייבוא מ־Sheets</button>${items.length?'<button class="btn" data-act="csv">ייצוא לאקסל</button>':''}</div>`:''}
   ${demo.length?`<div class="note">${demo.length} מהפריטים הם פריטי דוגמה, כדי להראות איך זה עובד. לפני שמזינים את המלאי האמיתי, מוחקים אותם כאן.
     ${edit?`<div><button class="btn small danger${state.demoArm?' armed':''}" data-act="demo" ${state.busy?'disabled':''}>${state.busy?'מוחק…':state.demoArm?`לחץ שוב למחיקת ${demo.length} פריטי הדוגמה`:'מחיקת פריטי הדוגמה'}</button></div>`:''}</div>`:''}
   ${state.loaded&&!items.length?`<div class="note">המחסן עדיין ריק. ${edit?'אפשר להוסיף פריט, לייבא את הרשימה מ־Google Sheets, או לטעון פריטי דוגמה כדי לראות איך זה עובד.':'הפריטים יופיעו כאן ברגע שהמחסנאים יזינו אותם.'}${edit?`<div><button class="btn small" data-act="seed" ${state.busy?'disabled':''}>${state.busy?'טוען…':'טען 100 פריטי דוגמה'}</button></div>`:''}</div>`:''}
