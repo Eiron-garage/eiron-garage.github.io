@@ -964,6 +964,15 @@ function handleScanText(text){
   // a label counts again only after it left the frame for 3 s: a second box of the same part adds 1
   for(const [k,s] of scan.seen)if(now-s.t>(s.done?3000:4000))scan.seen.delete(k);
 }
+// typed by hand: same formats as the camera; a number typed without dashes takes the rack's brand
+function manualSku(v){
+  const hint=RACK_BRAND[scan.loc.unit], f=findSkus(v,scan.brand,hint)[0];
+  const brand=scan.brand!=='AUTO'?scan.brand:(f?.brand||hint||'GEN');
+  if(f)return {sku:f.sku,brand};
+  let sku=v.toUpperCase().replace(/[\s.\-]/g,'');
+  if((brand==='MAN')&&/^N?\d{11}$/.test(sku)){const d=sku.replace('N','');sku=`${d.slice(0,2)}.${d.slice(2,7)}.${d.slice(7)}`;}
+  return {sku,brand};
+}
 async function acceptScan(f,manual){
   beep();
   const L={...scan.loc}, loc=scanLoc(), key=itemKey(f.sku,loc), ex=byKey[key];
@@ -1006,7 +1015,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
     try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scanRows().length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
-  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const f2=findSkus(v,scan.brand,RACK_BRAND[scan.loc.unit])[0];return acceptScan({sku:f2?f2.sku:v.toUpperCase(),brand:scan.brand!=='AUTO'?scan.brand:(f2?.brand||'GEN')},true);}
+  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';return acceptScan(manualSku(v),true);}
   const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
