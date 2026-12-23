@@ -402,7 +402,10 @@ for(const side of ['L','R']){
     });
   });
 }
-const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
+// N and O stand with their backs against the back wall, with the belts board on the wall between them.
+const BACK_IN=-(START+RD+(ROWS-1)*PITCH)-RD/2-0.2; // inner face of the back wall
+for(const id of['N','O']){const u=units.find(x=>x.id===id); u.z=BACK_IN+RD/2+0.02;}
+const backZ=BACK_IN-0.69+1.2, WALL_X_PRE=AISLE/2+RL+0.45;
 // By the entrance (photos), against the entrance wall from the left wall: rack A, the beige two-door cabinet, then a dark cabinet by the door. All face into the room.
 { const A=units.find(u=>u.id==='A'); A.w=A_LEN; A.x=-(AISLE/2+RL+0.45-0.09)+A_LEN/2;
   units.push({id:'ארון',side:'C',type:'cabinet',x:A.x+A_LEN/2+0.02+0.5,z:A_Z,rot:Math.PI,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1}); }
@@ -410,8 +413,8 @@ const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
 {
   const byId=Object.fromEntries(units.map(u=>[u.id,u])), A=byId.A, N=byId.N, O=byId.O, E=byId.E, W=byId.W;
   const spot=(id,label,x,z,rot,w,h,floor)=>units.push({id,label,side:'S',type:'spot',floor:!!floor,x,z,rot,w,d:floor?0.8:0.06,h,levels:[floor?0.01:0.3],slots:1});
-  spot('רצועות N-O','רצועות על הקיר בין N ל־O',0,Math.min(N.z,O.z)-0.45,0,1.2,2.0);
-  spot('רצפה N-O','על הרצפה בין N ל־O',0,Math.min(N.z,O.z)+0.15,0,1.2,0.12,true);
+  spot('רצועות N-O','רצועות על הקיר בין N ל־O',0,BACK_IN+0.04,0,1.2,2.0);
+  spot('רצפה N-O','על הרצפה בין N ל־O',0,BACK_IN+0.6,0,1.2,0.12,true);
   { const A=byId.A,B=byId.B; spot('רצועות A-B','רצועות על הלוח בין A ל־B',-(AISLE/2+RL+0.3),(A.z-RD/2+B.z+RD/2)/2,Math.PI/2,1.0,2.0); }
   spot('רצועות E','רצועות על הלוח ליד מדף E',-(AISLE/2+RL+0.3),E.z,Math.PI/2,1.0,2.0);
   spot('רצועות W','רצועות מעל הכיור ליד מדף W',WALL_X_PRE-0.05,W.z+RD+0.7,-Math.PI/2,1.2,2.0);
@@ -430,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23j';
+const BUILD='2026-12-23k';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
