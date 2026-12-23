@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23p';
+const BUILD='2026-12-23q';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -956,7 +956,7 @@ const SKU_RULES=[
   {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['IVECO']},
 ];
 // Main brand of each rack (from the storekeeper). Racks mix brands, so this only names numbers that are digits only.
-const RACK_BRAND={O:'ISUZU',P:'ISUZU',N:'JEEPRAM',M:'JEEPRAM',L:'MAN',Q:'MAN',S:'IVECO',U:'IVECO',V:'IVECO',G:'IVECO',H:'IVECO',E:'IVECO',F:'IVECO',C:'IVECO',W:'HINO'};
+const RACK_BRAND={'רצועות N-O':'ISUZU','רצפה N-O':'ISUZU',O:'ISUZU',P:'ISUZU',N:'JEEPRAM',M:'JEEPRAM',L:'MAN',Q:'MAN',S:'IVECO',U:'IVECO',V:'IVECO',G:'IVECO',H:'IVECO',E:'IVECO',F:'IVECO',C:'IVECO',W:'HINO'};
 const DIGIT_RULES=['VOLVO','IVECO','DAF','FIAT'];
 const BRAND_SEEN={VOLVO:/VOLVO/,IVECO:/IVECO|CNH/,MAN:/\bMAN\b/,DAF:/\bDAF\b|PACCAR/,JEEPRAM:/JEEP|MOPAR|\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
 // OCR mixes up letters and digits; inside a run that is mostly digits, read them as digits
