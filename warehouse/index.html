@@ -798,6 +798,9 @@ const SKU_RULES=[
   {brand:'DAF',   re:/\b(\d{7}[A-Z]{0,3})\b/g, fmt:m=>m[1], alt:['IVECO','FIAT']},
   {brand:'FIAT',  re:/\b(\d{8})\b/g, fmt:m=>m[1], alt:['IVECO']},
 ];
+// Main brand of each rack (from the storekeeper). Racks mix brands, so this only names numbers that are digits only.
+const RACK_BRAND={O:'ISUZU',P:'ISUZU',N:'JEEPRAM',M:'JEEPRAM',L:'MAN',Q:'MAN',S:'IVECO',U:'IVECO',V:'IVECO',G:'IVECO',H:'IVECO',E:'IVECO',F:'IVECO',C:'IVECO',W:'HINO'};
+const DIGIT_RULES=['VOLVO','IVECO','DAF','FIAT'];
 const BRAND_SEEN={VOLVO:/VOLVO/,IVECO:/IVECO|CNH/,MAN:/\bMAN\b/,DAF:/\bDAF\b|PACCAR/,JEEPRAM:/JEEP|MOPAR|\bRAM\b/,HINO:/HINO/,ISUZU:/ISUZU/,FIAT:/FIAT/,TOYOTA:/TOYOTA/};
 // OCR mixes up letters and digits; inside a run that is mostly digits, read them as digits
 function fixDigits(t){
@@ -807,7 +810,7 @@ function fixDigits(t){
     return w.replace(/(?<=\d)[OQDIL|SBZG](?=\d)/g,c=>map[c]);
   });
 }
-function findSkus(text,brand){
+function findSkus(text,brand,hint){
   // IVECO / CNH labels pad the part number with zeros (0000000005802876977)
   const t=fixDigits(text).replace(/[‐‑–—]/g,'-').replace(/\b0{4,}(\d{7,11})\b/g,'$1')
     .replace(/GM ?#? ?\d+/g,' ').replace(/GENUINE P\.? ?NO\.?:? ?\d+/g,' '); // ISUZU: GM# and GENUINE P.NO are not the part number
@@ -821,7 +824,8 @@ function findSkus(text,brand){
       if(used.some(([a,b])=>s<b&&e>a))continue; // a longer pattern already took this text
       if(r.need&&!r.need.test(m[0]))continue;
       used.push([s,e]);
-      const b=brand!=='AUTO'?brand:(word&&(word===r.brand||(r.alt||[]).includes(word))?word:r.brand);
+      let b=brand!=='AUTO'?brand:(word&&(word===r.brand||(r.alt||[]).includes(word))?word:r.brand);
+      if(brand==='AUTO'&&!word&&DIGIT_RULES.includes(r.brand)&&(hint==='IVECO'||hint==='DAF'))b=hint; // plain number on an IVECO / DAF rack
       const sku=r.fmt(m); if(!out.has(sku))out.set(sku,b);
     }
   }
@@ -845,7 +849,7 @@ function renderScanControls(){
   sel.value=scan.loc.unit;
   $s('scanLevels').innerHTML=u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
   if(document.activeElement?.id!=='scanBin')$s('scanBin').value=scan.loc.bin||'';
-  $s('scanBrands').innerHTML=[['AUTO','אוטומטי'],...Object.entries(BRANDS).filter(([k])=>!['GEN','JEEP','RAM'].includes(k)).map(([k,b])=>[k,b.label])]
+  $s('scanBrands').innerHTML=[['AUTO',RACK_BRAND[scan.loc.unit]?`אוטומטי · מדף ${scan.loc.unit}: ${BRANDS[RACK_BRAND[scan.loc.unit]].label}`:'אוטומטי'],...Object.entries(BRANDS).filter(([k])=>!['GEN','JEEP','RAM'].includes(k)).map(([k,b])=>[k,b.label])]
     .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
   $s('scanLocCode').textContent=scanLoc();
   saveScanPrefs();
@@ -926,7 +930,7 @@ async function readFrame(){
 }
 function handleScanText(text){
   const now=Date.now(), here=scanLoc();
-  for(const f of findSkus(text,scan.brand)){
+  for(const f of findSkus(text,scan.brand,RACK_BRAND[scan.loc.unit])){
     const k=here+'|'+f.sku, s=scan.seen.get(k)||{hits:0,done:false};
     s.hits++; s.t=now; scan.seen.set(k,s);
     if(!s.done&&s.hits>=2){s.done=true;acceptScan(f);} // seen in two frames: a stray misread rarely repeats
@@ -955,7 +959,7 @@ async function setScanQty(q){
     renderScanCard();
   },600);
 }
-document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=e.target.value;scan.loc.bin='';renderScanControls();});
+document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=e.target.value;scan.loc.bin='';scan.brand='AUTO';scan.seen.clear();renderScanControls();});
 document.getElementById('scanBin').addEventListener('input',e=>{scan.loc.bin=e.target.value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);$s('scanLocCode').textContent=scanLoc();saveScanPrefs();});
 document.getElementById('scan').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return;
@@ -971,7 +975,7 @@ document.getElementById('scan').addEventListener('click',async e=>{
     try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scan.session.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
-  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const f2=findSkus(v,scan.brand)[0];return acceptScan({sku:f2?f2.sku:v.toUpperCase(),brand:scan.brand!=='AUTO'?scan.brand:(f2?.brand||'GEN')},true);}
+  if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';const f2=findSkus(v,scan.brand,RACK_BRAND[scan.loc.unit])[0];return acceptScan({sku:f2?f2.sku:v.toUpperCase(),brand:scan.brand!=='AUTO'?scan.brand:(f2?.brand||'GEN')},true);}
   const a=b.dataset.sc, ent=scan.last; if(!a||!ent)return;
   if(a==='inc')return setScanQty((+$s('scQty').value||0)+1);
   if(a==='dec')return setScanQty((+$s('scQty').value||0)-1);
