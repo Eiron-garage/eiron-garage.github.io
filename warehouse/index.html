@@ -424,6 +424,14 @@ const WALL_X=AISLE/2+RL+0.45;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
+// new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
+const BUILD='2026-12-23c';
+async function checkUpdate(){
+  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
+}
+setTimeout(checkUpdate,1500); setInterval(checkUpdate,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 const keyOf=sku=>{let k=String(sku).trim().toUpperCase().replace(/[^A-Z0-9_\-.~:@+]/g,'_');if(/^\.+$/.test(k))k='_'+k;return k.slice(0,190);};
 const norm=s=>String(s).toLowerCase().replace(/[\s\-_.\/]/g,'');
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
