@@ -888,15 +888,23 @@ function renderScanCard(){
   $s('scanList').innerHTML=scanRows().slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
   $s('scanCount').textContent=scan.session.length;
 }
+// iPhone: the sound stops after leaving the page (e.g. switching to another app) until it is woken again,
+// and the silent switch mutes it unless the page asks for playback audio
+function wakeAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
+  try{const a=scan.audio||(scan.audio=new (window.AudioContext||window.webkitAudioContext)());if(a.state!=='running')a.resume?.();}catch{}
+}
 function beep(){
-  try{const a=scan.audio||(scan.audio=new (window.AudioContext||window.webkitAudioContext)());
-    const o=a.createOscillator(),g=a.createGain();o.frequency.value=1250;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);}catch{}
+  try{wakeAudio();const a=scan.audio;
+    const o=a.createOscillator(),g=a.createGain();o.frequency.value=1250;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);}catch{}
   try{navigator.vibrate?.(90);}catch{}
 }
+document.addEventListener('pointerdown',()=>{if(scan.on||!$s('scan').hidden)wakeAudio();},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$s('scan').hidden)wakeAudio();});
 async function openScan(){
   if(!canWrite){toast('צריך להיכנס עם סיסמת המחסן');return;}
   $s('scan').hidden=false; renderScanControls(); renderScanCard(); scanStatus('מפעיל מצלמה…');
-  try{scan.audio=scan.audio||new (window.AudioContext||window.webkitAudioContext)();scan.audio.resume?.();}catch{}
+  wakeAudio();
   try{
     scan.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){scanStatus('אין גישה למצלמה. צריך לאשר לאתר להשתמש במצלמה (בהגדרות הדפדפן) ולנסות שוב.',true);return;}
