@@ -384,13 +384,22 @@ for(const side of ['L','R']){
     });
   });
 }
-const backZ=-(START+ROWS*PITCH)-0.9;
+const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
 units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+RL+0.45)+0.09+0.27,z:-0.6,rot:Math.PI/2,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1});
+// Extra spots with no levels (belts on the walls, the floor). The location is just the name.
+{
+  const byId=Object.fromEntries(units.map(u=>[u.id,u])), N=byId.N, O=byId.O, E=byId.E, W=byId.W;
+  const spot=(id,label,x,z,rot,w,h,floor)=>units.push({id,label,side:'S',type:'spot',floor:!!floor,x,z,rot,w,d:floor?0.8:0.06,h,levels:[floor?0.01:0.3],slots:1});
+  spot('רצועות N-O','רצועות על הקיר בין N ל־O',0,Math.min(N.z,O.z)-0.45,0,1.2,2.0);
+  spot('רצפה N-O','על הרצפה בין N ל־O',0,Math.min(N.z,O.z)+0.15,0,1.2,0.12,true);
+  spot('רצועות E','רצועות על הלוח ליד מדף E',-(AISLE/2+RL+0.3),E.z,Math.PI/2,1.0,2.0);
+  spot('רצועות W','רצועות מעל הכיור ליד מדף W',WALL_X_PRE-0.05,W.z+RD+0.7,-Math.PI/2,1.2,2.0);
+}
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
-const SIDE_HE={L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
-const where=u=>u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
+const SIDE_HE={S:'אזורים נוספים',L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
+const where=u=>u.type==='spot'?u.label:u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
 // location text as written on the shelves: F3, F3b5 (bin), ארון-2
-const locOf=(unit,level,bin)=>unit?`${unit}${unit.length>1?'-':''}${level}${bin||''}`:'';
+const locOf=(unit,level,bin)=>unitById[unit]?.type==='spot'?unit:unit?`${unit}${unit.length>1?'-':''}${level}${bin||''}`:'';
 const WALL_X=AISLE/2+RL+0.45;
 
 /* =========================================================
@@ -512,6 +521,10 @@ function buildUnit(u){
       const d=add(box(c.cw-0.025,c.y1-c.y0-0.025,u.d-0.06,new THREE.MeshStandardMaterial({color:'#dfe7ea',transparent:true,opacity:.55,roughness:.2})));
       d.position.set(c.x,(c.y0+c.y1)/2,0.02); u.drawers[l+'-'+s]=d;
     }
+  }else if(u.type==='spot'){
+    if(u.floor){const f=add(box(u.w,0.02,u.d,new THREE.MeshStandardMaterial({color:'#5b5f63',roughness:.9})));f.position.y=0.01;}
+    else{const b=add(box(u.w,1.2,0.03,new THREE.MeshStandardMaterial({color:'#b9bec4',metalness:.4,roughness:.5})));b.position.set(0,1.3,0);
+      for(let i=0;i<3;i++){const r=add(new THREE.Mesh(new THREE.TorusGeometry(0.16,0.012,6,24),matRack));r.position.set(-u.w/3+i*u.w/3,1.25,0.05);r.scale.y=1.8;}}
   }else if(u.type==='cabinet'){
     const t=0.03;
     [[u.w,t,u.d,0,t/2,0],[u.w,t,u.d,0,u.h-t/2,0],[t,u.h,u.d,-u.w/2+t/2,u.h/2,0],[t,u.h,u.d,u.w/2-t/2,u.h/2,0],[u.w,u.h,t,0,u.h/2,-u.d/2+t/2]]
@@ -564,7 +577,7 @@ function drawSign(u,zone){
   const x=u.signCanvas.getContext('2d'); x.clearRect(0,0,256,112);
   x.fillStyle='rgba(20,22,24,.9)'; x.beginPath(); x.roundRect(4,4,248,104,16); x.fill();
   x.fillStyle=zone?BRANDS[zone].c:'#3a3f44'; x.fillRect(4,92,248,12);
-  x.fillStyle='#ece8df'; x.textAlign='center'; x.font='600 46px "IBM Plex Mono", monospace'; x.fillText(u.id,128,54);
+  x.fillStyle='#ece8df'; x.textAlign='center'; x.font=u.id.length>4?'600 30px "Heebo", sans-serif':'600 46px "IBM Plex Mono", monospace'; x.fillText(u.id,128,54);
   x.fillStyle='#9aa2a9'; x.font='500 22px "Heebo", sans-serif'; x.fillText(zone?BRANDS[zone].label:'פנוי',128,82);
   u.signTex.needsUpdate=true;
 }
@@ -849,7 +862,7 @@ function renderScanControls(){
   const sel=$s('scanUnit');
   if(!sel.options.length)sel.innerHTML=units.map(x=>`<option value="${x.id}">${x.id}</option>`).join('');
   sel.value=scan.loc.unit;
-  $s('scanLevels').innerHTML=u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
+  $s('scanLevels').innerHTML=u.type==='spot'?'':u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
   if(document.activeElement?.id!=='scanBin')$s('scanBin').value=scan.loc.bin||'';
   $s('scanBrands').innerHTML=[['AUTO',RACK_BRAND[scan.loc.unit]?`אוטומטי · מדף ${scan.loc.unit}: ${BRANDS[RACK_BRAND[scan.loc.unit]].label}`:'אוטומטי'],...Object.entries(BRANDS).filter(([k])=>!['GEN','JEEP','RAM'].includes(k)).map(([k,b])=>[k,b.label])]
     .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
@@ -1001,6 +1014,7 @@ const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/
 const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף|paccar/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEPRAM:/jeep|ג'?יפ|\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i,VOLVO:/volvo|וולוו/i};
 const brandFrom=s=>Object.entries(BRAND_WORDS).find(([,re])=>re.test(s||''))?.[0]||null;
 function parseLoc(s){const t=String(s||'').trim();
+  const sp=units.find(u=>u.type==='spot'&&u.id.toUpperCase()===t.replace(/\s+/g,' ').toUpperCase()); if(sp)return {unit:sp.id,level:1,slot:0,bin:''};
   const m=t.toUpperCase().match(/^([A-W])\s*-?\s*([1-4])\s*([A-Z]?\d{0,2})$/)||t.match(/^(ארון)\s*-?\s*([1-4])\s*([a-zA-Z]?\d{0,2})$/);if(!m)return null;
   const unit=m[1],u=unitById[unit],level=+m[2];
   return u&&level<=u.levels.length?{unit,level,slot:0,bin:(m[3]||'').toLowerCase()}:null;}
@@ -1143,11 +1157,10 @@ function homeHTML(){
   ${items.length?`<div><h3>נסה מק״ט לדוגמה</h3><div class="try">${items.filter(i=>i.valid).filter((_,k)=>k%9===0).slice(0,5).map(i=>`<button data-sku="${esc(i.key)}">${esc(i.sku)}</button>`).join('')}</div></div>`:''}
   ${logEntries.length?`<div><h3>פעילות אחרונה <button data-act="log">הכל</button></h3>${logRows(logEntries.slice(0,5))}</div>`:''}
   <div><h3>איך קוראים מיקום</h3>
-    <div class="key"><div><b>L</b><span>צד</span></div><div><b>03</b><span>מדף</span></div><div><b>2</b><span>קומה מלמטה</span></div><div><b>A</b><span>תא</span></div></div>
-    <p class="small-muted">L שמאל · R ימין · B קיר אחורי · M ארון מגירות · C ארון בכניסה. המדפים עומדים בשורות, שניים גב אל גב: מספר אי־זוגי פונה לכניסה, והזוגי שאחריו הוא גב אותה שורה. תא A הוא הקרוב לשביל הראשי.</p></div>
+    <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
+    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות N-O, רצפה N-O, רצועות E, רצועות W.</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
-    <button class="zone" data-unit="C-01" ${cssC('GEN')}><i></i>ארון בכניסה<span class="code">C-01</span></button>
-    <button class="zone" data-unit="M-01" ${cssC('GEN')}><i></i>ארון מגירות<span class="code">M-01</span></button></div></div>`;
+    ${units.filter(u=>u.type==='spot'||u.type==='cabinet').map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`;
 }
 function resultsHTML(){
   const list=state.list||[], isSearch=state.listTitle==='search', notFound=!list.length&&isSearch;
@@ -1192,13 +1205,13 @@ function unitHTML(){
   }
   const count=items.filter(i=>i.valid&&i.unit===u.id).length;
   return `<button class="back" data-home>→ חזרה</button>${card}
-  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.type==='cabinet'?'ארון':'מדף <span class="code">'+u.id+'</span>'}</h2></div>
+  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.type==='spot'?esc(u.id):u.type==='cabinet'?'ארון':'מדף <span class="code">'+u.id+'</span>'}</h2></div>
   <div class="shelf">${lv.join('')}</div>
   ${edit&&!sel?`<button class="btn" data-act="newhere">+ הוספת פריט למדף הזה</button>`:''}`;
 }
 function formHTML(){
   const f=state.form, u=unitById[f.unit];
-  const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון']];
+  const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון'],['S','אזורים נוספים']];
   const dup=f.mode==='add'&&f.sku.trim()&&byKey[fKey(f)];
   return `<button class="back" data-act="cancel">→ ביטול</button>
   <div><p class="eyebrow">${f.mode==='add'?'פריט חדש':'עריכת פריט'}</p><h2>${f.mode==='add'?'הוספה למלאי':`<span class="code">${esc(f.sku)}</span>`}</h2></div>
@@ -1209,7 +1222,7 @@ function formHTML(){
     <div class="field"><span class="lab">יצרן</span><div class="seg brands">${Object.entries(BRANDS).map(([k,b])=>`<button type="button" data-brand="${k}" aria-pressed="${f.brand===k}" style="--c:${b.c}"><i></i>${b.label}</button>`).join('')}</div></div>
     <div class="field"><label for="f_unit">מדף</label><select id="f_unit"><option value="">בחר מדף…</option>${groups.map(([s,t])=>`<optgroup label="${t}">${units.filter(x=>x.side===s).map(x=>`<option value="${x.id}" ${x.id===f.unit?'selected':''}>${x.id}</option>`).join('')}</optgroup>`).join('')}</select>
       <p class="hint">אפשר גם ללחוץ על המדף במודל.</p></div>
-    ${u?`<div class="field"><span class="lab">קומה (1 = התחתונה)</span><div class="seg">${u.levels.map((_,i)=>`<button type="button" data-level="${i+1}" aria-pressed="${f.level===i+1}">${i+1}</button>`).join('')}</div></div>
+    ${u&&u.type!=='spot'?`<div class="field"><span class="lab">קומה (1 = התחתונה)</span><div class="seg">${u.levels.map((_,i)=>`<button type="button" data-level="${i+1}" aria-pressed="${f.level===i+1}">${i+1}</button>`).join('')}</div></div>
     <div class="field"><label for="f_bin">ארגז (לא חובה)</label><input type="text" id="f_bin" class="code" value="${esc(f.bin||'')}" placeholder="למשל b5" autocomplete="off"></div>
     <div class="preview"><span class="hint">המיקום:</span><span class="code">${locOf(u.id,f.level,f.bin)}</span></div>`:''}
     <div class="field"><label for="f_qty">כמות במלאי</label><div class="stepper" style="align-self:flex-start"><button type="button" data-act="fdec" aria-label="פחות">−</button><input id="f_qty" type="number" inputmode="numeric" min="0" value="${esc(f.qty)}"><button type="button" data-act="finc" aria-label="יותר">+</button></div></div>
