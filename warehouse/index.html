@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23n';
+const BUILD='2026-12-23o';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -604,6 +604,13 @@ function makeWorkers(){
     }
     const smile=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.009,6,14,Math.PI),eyeM); smile.rotation.z=Math.PI; smile.position.set(0,0.745,0.14); g.add(smile);
     const nose=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),M('#d99a72')); nose.position.set(0,0.775,0.15); g.add(nose);
+    // a cigarette in the corner of the mouth, with a glowing tip and a little smoke
+    const cig=new THREE.Group(); cig.position.set(0.04,0.74,0.15); cig.rotation.set(0.25,0.5,0); g.add(cig);
+    const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.09,8),M('#f5f5f0')); stick.rotation.x=Math.PI/2; stick.position.z=0.045; cig.add(stick);
+    const filt=new THREE.Mesh(new THREE.CylinderGeometry(0.0085,0.0085,0.025,8),M('#d98a3a')); filt.rotation.x=Math.PI/2; filt.position.z=0.005; cig.add(filt);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.01,8,6),new THREE.MeshBasicMaterial({color:'#ff5a1f'})); tip.position.z=0.092; cig.add(tip);
+    const smokeM=new THREE.MeshBasicMaterial({color:'#d8d8d8',transparent:true,opacity:.5,depthWrite:false});
+    const puffs=[0,1,2].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),smokeM.clone());g.add(m);return m;});
     const legs=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.09,0.24,0);const l=box(0.09,0.2,0.1,pa);l.position.y=-0.1;p.add(l);
       const f=box(0.1,0.05,0.15,M('#222')); f.position.set(0,-0.2,0.03); p.add(f); g.add(p);return p;});
     const arms=[-1,1].map(sd=>{const p=new THREE.Group();p.position.set(sd*0.22,0.52,0);const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.12,4,8),sh);a.position.y=-0.09;p.add(a);
@@ -612,7 +619,7 @@ function makeWorkers(){
     const tagTex=canvasTex(256,64,(x,w,h)=>{x.fillStyle='rgba(20,20,20,.85)';x.beginPath();x.roundRect(4,4,w-8,h-8,18);x.fill();
       x.fillStyle='#f5c518';x.font='bold 36px Heebo, Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(name,w/2,h/2+2);});
     const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,depthTest:false,transparent:true})); tag.scale.set(0.9,0.22,1); tag.position.y=1.12; tag.renderOrder=9; g.add(tag);
-    return {g,legs,arms,crate,path:null,next:performance.now()+delay};
+    return {g,legs,arms,crate,tip,puffs,path:null,next:performance.now()+delay};
   };
   const ws=[mk('שגיא','#0b8a3e','#f4f4f2',4000),mk('דניאל','#f6cf16','#151515',13000)]; // green shirt (Maccabi Haifa colours), yellow shirt with black shorts (Beitar Jerusalem colours)
   ws.racks=racks; return ws;
@@ -627,6 +634,10 @@ function planTrip(w,racks,now){
 }
 function stepWorkers(ws,now){
   for(const w of ws){
+    if(w.g.visible){ // smoke drifts up from the tip and fades; the tip glows
+      w.tip.material.color.setHSL(0.04,1,0.45+0.15*Math.sin(now/300));
+      w.puffs.forEach((m,i)=>{const t=((now/1400)+i/3)%1; m.position.set(0.1+t*0.05,0.78+t*0.35,0.22+t*0.03); m.scale.setScalar(0.6+t*1.6); m.material.opacity=.45*(1-t);});
+    }
     if(!w.path){ if(now>=w.next)planTrip(w,ws.racks,now); continue; }
     const dt=Math.min(0.05,(now-w.last)/1000); w.last=now;
     if(w.wait>0){ w.wait-=dt; w.legs.forEach(l=>l.rotation.x=0); w.arms.forEach(a=>a.rotation.x=-0.9); w.g.position.y=0; if(w.wait<=0)w.crate.visible=true; continue; }
