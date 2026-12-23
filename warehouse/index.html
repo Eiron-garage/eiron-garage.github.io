@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23m';
+const BUILD='2026-12-23n';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -614,7 +614,7 @@ function makeWorkers(){
     const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,depthTest:false,transparent:true})); tag.scale.set(0.9,0.22,1); tag.position.y=1.12; tag.renderOrder=9; g.add(tag);
     return {g,legs,arms,crate,path:null,next:performance.now()+delay};
   };
-  const ws=[mk('שגיא','#2f6fd6','#2b2f36',4000),mk('דניאל','#e0682b','#3a3328',13000)];
+  const ws=[mk('שגיא','#0b8a3e','#f4f4f2',4000),mk('דניאל','#f6cf16','#151515',13000)]; // green shirt (Maccabi Haifa colours), yellow shirt with black shorts (Beitar Jerusalem colours)
   ws.racks=racks; return ws;
 }
 function planTrip(w,racks,now){
