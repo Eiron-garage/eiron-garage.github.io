@@ -1009,10 +1009,11 @@ document.getElementById('scan').addEventListener('click',async e=>{
   if(b.id==='scanClose')return closeScan();
   if(b.id==='scanCopy'){
     if(!scan.session.length){toast('עוד לא נסרק כלום');return;}
-    const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...scanRows().reverse().map(x=>{const it=byKey[x.key];return [x.sku,BRANDS[x.brand]?.label||x.brand,x.loc,it?it.qty:x.qty,it?.name||''].join('\t');})];
-    const txt='רשימת סריקה מהמחסן, לבדיקה:\n'+lines.join('\n');
+    const here=items.filter(it=>it.unit===scan.loc.unit&&it.level===scan.loc.level).sort((a,b)=>a.sku.localeCompare(b.sku));
+    const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...here.map(it=>[it.sku,BRANDS[it.brand]?.label||it.brand,it.loc,it.qty,it.name||''].join('\t'))];
+    const txt=`רשימת סריקה מהמחסן, לבדיקה: ${scan.loc.unit}${unitById[scan.loc.unit]?.type==='spot'?'':scan.loc.level} (${here.length} שורות)\n`+lines.join('\n');
     const fallback=()=>{$s('scanCopyBox').innerHTML='<textarea class="cp" id="scanCopyText" readonly style="width:100%;height:90px"></textarea>';const t=$s('scanCopyText');t.value=txt;t.focus();t.select();toast('סמנו את הטקסט והעתיקו');};
-    try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${scanRows().length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
+    try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${here.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
   }
   if(b.id==='scanManualGo'){const v=$s('scanManual').value.trim();if(!v)return;$s('scanManual').value='';return acceptScan(manualSku(v),true);}
