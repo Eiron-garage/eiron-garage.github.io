@@ -313,7 +313,7 @@ input[type=file]{color:var(--muted);font-size:14px}
         <button type="submit" class="btn primary" id="scanManualGo">＋ הוסף</button></div>
       </form>
       <div class="scan-row"><label for="scanUnit">מדף</label><select id="scanUnit"></select><div class="seg" id="scanLevels"></div></div>
-      <div class="scan-row"><label for="scanBin">ארגז</label><input id="scanBin" class="code" placeholder="למשל b5" autocomplete="off" spellcheck="false" style="width:130px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)"></div>
+      <div class="scan-row"><button type="button" class="btn" id="binToggle" style="font-size:13px;padding:6px 10px">＋ ארגז (רק אם צריך)</button><label for="scanBin" id="binLabel" hidden>ארגז</label><input id="scanBin" hidden class="code" placeholder="למשל b5" autocomplete="off" spellcheck="false" style="width:130px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)"></div>
       <div class="scan-brands" id="scanBrands"></div>
       <p class="hint" id="scanHint">מקלידים את המק״ט ולוחצים <b>הוסף</b>. אותו מק״ט שוב באותו מיקום מוסיף 1 לכמות. לאותיות (M, AA, E) לוחצים ABC.</p>
       <div class="scan-card" id="scanCard"></div>
@@ -425,7 +425,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23c';
+const BUILD='2026-12-23d';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -889,6 +889,7 @@ function renderScanControls(){
   sel.value=scan.loc.unit;
   $s('scanLevels').innerHTML=u.type==='spot'?'':u.levels.map((_,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${scan.loc.level===i+1}">${i+1}</button>`).join('');
   if(document.activeElement?.id!=='scanBin')$s('scanBin').value=scan.loc.bin||'';
+  { const show=!!scan.loc.bin||scan.binOpen; $s('scanBin').hidden=!show; $s('binLabel').hidden=!show; $s('binToggle').hidden=show; }
   $s('scanBrands').innerHTML=[['AUTO',RACK_BRAND[scan.loc.unit]?`אוטומטי · מדף ${scan.loc.unit}: ${BRANDS[RACK_BRAND[scan.loc.unit]].label}`:'אוטומטי'],...Object.entries(BRANDS).filter(([k])=>!['GEN','JEEP','RAM'].includes(k)).map(([k,b])=>[k,b.label])]
     .map(([k,l])=>`<button type="button" data-br="${k}" aria-pressed="${scan.brand===k}">${l}</button>`).join('');
   $s('scanLocCode').textContent=scanLoc();
@@ -1045,9 +1046,10 @@ document.getElementById('scanUnit').addEventListener('change',e=>{scan.loc.unit=
 document.getElementById('scanBin').addEventListener('input',e=>{scan.loc.bin=e.target.value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);$s('scanLocCode').textContent=scanLoc();saveScanPrefs();});
 document.getElementById('scan').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return;
-  if(b.dataset.lv){scan.loc.level=+b.dataset.lv;renderScanControls();return focusManual();}
+  if(b.dataset.lv){scan.loc.level=+b.dataset.lv;scan.loc.bin='';scan.binOpen=false;renderScanControls();return focusManual();}
   if(b.dataset.sl){scan.loc.slot=+b.dataset.sl;return renderScanControls();}
   if(b.dataset.br){scan.brand=b.dataset.br;scan.seen.clear();renderScanControls();return focusManual();}
+  if(b.id==='binToggle'){scan.binOpen=true;renderScanControls();return $s('scanBin').focus();}
   if(b.id==='scanCamBtn'){if(scan.stream||!$s('scanCam').hidden){stopCam();return focusManual();}return startCam();}
   if(b.id==='scanAbc'){const m=$s('scanManual'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);
     m.setAttribute('inputmode',on?'text':'numeric');
