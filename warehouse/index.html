@@ -878,11 +878,12 @@ function renderScanCard(){
     const it=byKey[e.key];
     const qty=it?it.qty:e.qty;
     card.innerHTML=`<div class="sc-top"><span class="pill" ${cssC(e.brand)}>${BRANDS[e.brand]?.label||e.brand}</span><span class="code sc-sku">${esc(e.sku)}</span>
-      <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':'נספר שוב'} · <span class="code">${e.loc}</span></span></div>
+      <span class="q ${e.isNew?'ok':'warn'}">${e.isNew?'נוסף':e.again?'כבר נספר כאן':'נספר שוב'} · <span class="code">${e.loc}</span></span></div>
+      ${e.again?`<p class="hint">המצלמה קראה שוב את אותו מק״ט. לא נוסף כלום. אם זו קופסה נוספת, לחצו <b>+</b>.</p>`:''}
       ${e.others?.length?`<p class="hint">המק״ט הזה רשום גם ב־<span class="code">${e.others.join(', ')}</span>. כאן נרשם בנפרד.</p>`:''}
       <div class="sc-row"><div class="stepper"><button type="button" data-sc="dec" aria-label="פחות">−</button><input id="scQty" type="number" inputmode="numeric" min="0" value="${qty}" aria-label="כמות"><button type="button" data-sc="inc" aria-label="יותר">+</button></div>
       <input type="text" id="scName" class="sc-name" placeholder="שם הפריט (לא חובה)" value="${esc(it?.name||'')}"></div>
-      <div class="actions"><button type="button" class="btn small danger" data-sc="undo">${e.isNew?'ביטול, זה לא נכון':'ביטול הספירה הזו (−1)'}</button></div>`;
+      <div class="actions">${e.again?'':`<button type="button" class="btn small danger" data-sc="undo">${e.isNew?'ביטול, זה לא נכון':'ביטול הספירה הזו (−1)'}</button>`}</div>`;
   }
   $s('scanList').innerHTML=scanRows().slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
   $s('scanCount').textContent=scan.session.length;
@@ -959,6 +960,12 @@ async function acceptScan(f,manual){
   beep();
   const L={...scan.loc}, loc=scanLoc(), key=itemKey(f.sku,loc), ex=byKey[key];
   const others=items.filter(it=>it.sku===f.sku&&it.key!==key).map(it=>it.loc).filter(Boolean);
+  // the camera never adds quantity by itself: a label seen again only shows the card, + adds a box
+  if(ex&&!manual){
+    const e={key,sku:f.sku,brand:ex.brand,loc,isNew:false,again:true,qty:+ex.qty||0,others};
+    if(!scan.session.some(x=>x.key===key))scan.session.unshift(e);
+    scan.last=e; renderScanCard(); scanStatus(`${f.sku} כבר נספר ב־${loc} · כמות ${e.qty}`); return;
+  }
   const qty=ex?(+ex.qty||0)+1:1;
   const e={key,sku:f.sku,brand:ex?.brand||f.brand,loc,isNew:!ex,qty,others};
   scan.last=e; scan.session.unshift(e); renderScanCard();
