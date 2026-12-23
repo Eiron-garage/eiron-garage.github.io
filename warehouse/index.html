@@ -375,12 +375,14 @@ const LETTERS='ABCD';
    odd number faces the entrance, the even one after it is the back of the same row.
    ========================================================= */
 // Racks per row on each side, entrance first: 2 = back to back, 1 = a single rack.
-// Left: 14 racks (7 rows). Right: 9 racks (4 rows + one single rack).
-const SIDE_ROWS={L:[2,2,2,2,2,2,2],R:[2,2,2,2,1]};
+// Left (from the entrance): A alone against the entrance wall facing in, then B-C, D-E, F-G, H-I, J-K, L-M back to back, N alone at the end facing M.
+// Right (from the entrance): V-W, T-U, R-S, P-Q back to back, O alone at the back facing P.
+const SIDE_ROWS={L:[1,2,2,2,2,2,2,1],R:[2,2,2,2,1]};
 // Right side stands at the back, next to B-03; the area by the entrance is empty.
 const SIDE_ALIGN={L:'front',R:'back'};
 const RL=3.0, RD=0.5, AISLE=1.8, SIDE_AISLE=1.4, START=1.6, PITCH=2*RD+SIDE_AISLE;
-const ROWS=Math.max(SIDE_ROWS.L.length,SIDE_ROWS.R.length);
+const ROWS=7; // depth of the room in rack rows (the right side and the back wall are measured from it)
+const A_LEN=1.6, A_Z=0.15; // rack A is shorter and stands with its back to the entrance wall
 // Racks are lettered like the labels in the warehouse: A–N on the left (from the entrance), O–W on the right.
 // Each rack has 4 levels, 1 = bottom. A location reads letter + level (F3), plus a bin label when there is one (F3b5).
 const RACK_LEVELS=[0.12,0.62,1.12,1.62];
@@ -392,8 +394,8 @@ for(const side of ['L','R']){
   let n=0;
   SIDE_ROWS[side].forEach((faces,r)=>{
     const pos=r+(SIDE_ALIGN[side]==='back'?ROWS-SIDE_ROWS[side].length:0);
-    const zc=-(START+RD+pos*PITCH);
-    const spots=faces===2?[[0,zc+RD/2],[Math.PI,zc-RD/2]]:[[0,zc]];
+    const zc=side==='L'?A_Z-r*PITCH:-(START+RD+pos*PITCH);
+    const spots=faces===2?[[0,zc+RD/2],[Math.PI,zc-RD/2]]:[[side==='L'&&r===0?Math.PI:0,zc]];
     spots.forEach(([rot,z],f)=>{
       ++n; const id=side==='L'?RACK_LETTERS[n-1]:RACK_LETTERS[14+(9-n)];
       units.push({id,side,row:r+1,face:f,single:faces===1,type:'rack',x,z,rot,w:RL,d:RD,h:2.2,levels:RACK_LEVELS,slots:1,binLevels:[],flip:false});
@@ -401,14 +403,16 @@ for(const side of ['L','R']){
   });
 }
 const backZ=-(START+ROWS*PITCH)-0.9, WALL_X_PRE=AISLE/2+RL+0.45;
-// By the entrance (photos): the beige two-door cabinet stands against the entrance wall, just left of the door, facing into the room.
-units.push({id:'ארון',side:'C',type:'cabinet',x:-(AISLE/2+0.3+0.5),z:0.2,rot:Math.PI,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1});
+// By the entrance (photos), against the entrance wall from the left wall: rack A, the beige two-door cabinet, then a dark cabinet by the door. All face into the room.
+{ const A=units.find(u=>u.id==='A'); A.w=A_LEN; A.x=-(AISLE/2+RL+0.45-0.09)+A_LEN/2;
+  units.push({id:'ארון',side:'C',type:'cabinet',x:A.x+A_LEN/2+0.02+0.5,z:A_Z,rot:Math.PI,w:1.0,d:0.5,h:2.0,levels:[0.08,0.55,1.02,1.49],slots:1}); }
 // Extra spots with no levels (belts on the walls, the floor). The location is just the name.
 {
-  const byId=Object.fromEntries(units.map(u=>[u.id,u])), N=byId.N, O=byId.O, E=byId.E, W=byId.W;
+  const byId=Object.fromEntries(units.map(u=>[u.id,u])), A=byId.A, N=byId.N, O=byId.O, E=byId.E, W=byId.W;
   const spot=(id,label,x,z,rot,w,h,floor)=>units.push({id,label,side:'S',type:'spot',floor:!!floor,x,z,rot,w,d:floor?0.8:0.06,h,levels:[floor?0.01:0.3],slots:1});
   spot('רצועות N-O','רצועות על הקיר בין N ל־O',0,Math.min(N.z,O.z)-0.45,0,1.2,2.0);
   spot('רצפה N-O','על הרצפה בין N ל־O',0,Math.min(N.z,O.z)+0.15,0,1.2,0.12,true);
+  { const A=byId.A,B=byId.B; spot('רצועות A-B','רצועות על הלוח בין A ל־B',-(AISLE/2+RL+0.3),(A.z-RD/2+B.z+RD/2)/2,Math.PI/2,1.0,2.0); }
   spot('רצועות E','רצועות על הלוח ליד מדף E',-(AISLE/2+RL+0.3),E.z,Math.PI/2,1.0,2.0);
   spot('רצועות W','רצועות מעל הכיור ליד מדף W',WALL_X_PRE-0.05,W.z+RD+0.7,-Math.PI/2,1.2,2.0);
 }
@@ -426,7 +430,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23i';
+const BUILD='2026-12-23j';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -552,13 +556,13 @@ function buildDeco(){
     put(box(0.12,0.24,0.1,M('#d9442b')),0.42,h+0.12,-0.2);
   }
   // by the entrance on the left (photos): the steel door, open inward, and a dark cabinet on the left wall in front of the beige one
-  { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=-Math.PI/2+0.35; scene.add(g);
+  { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=Math.PI/2-0.35; scene.add(g);
     const dm=M('#6d6259',{metalness:.55,roughness:.5});
     const d=box(1.0,2.2,0.05,dm); d.position.set(-0.5,1.1,0); g.add(d);
     const lk=box(0.07,0.09,0.03,M('#9aa0a6',{metalness:.8,roughness:.3})); lk.position.set(-0.93,1.05,0.05); g.add(lk); }
-  { const cab=unitById['ארון'], g=new THREE.Group(); g.position.set(cab.x-0.5-0.05-0.45,0,cab.z); g.rotation.y=Math.PI; scene.add(g);
+  { const cab=unitById['ארון'], g=new THREE.Group(); g.position.set(cab.x+0.5+0.02+0.33,0,cab.z); g.rotation.y=Math.PI; scene.add(g);
     const dm=M('#4b4540',{metalness:.45,roughness:.55});
-    const b=box(0.9,1.9,0.5,dm); b.position.y=0.95; g.add(b);
+    const b=box(0.66,1.9,0.5,dm); b.position.y=0.95; g.add(b);
     const seam=box(0.01,1.8,0.01,M('#222')); seam.position.set(0,0.95,0.255); g.add(seam); }
   // long black rack, two bays, toward the entrance from the sink
   const bayW=1.8, bd=0.6, levels=[0.1,0.55,1.0,1.45,1.95], hh=2.0, pw=0.055;
@@ -1276,7 +1280,7 @@ function homeHTML(){
   ${logEntries.length?`<div><h3>פעילות אחרונה <button data-act="log">הכל</button></h3>${logRows(logEntries.slice(0,5))}</div>`:''}
   <div><h3>איך קוראים מיקום</h3>
     <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
-    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות N-O, רצפה N-O, רצועות E, רצועות W.</p></div>
+    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W.</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
     ${units.filter(u=>u.type==='spot'||u.type==='cabinet').map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`;
 }
