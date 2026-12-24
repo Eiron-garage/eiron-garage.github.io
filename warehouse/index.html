@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-24a';
+const BUILD='2026-12-24c';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -558,6 +558,17 @@ function buildDeco(){
     put(new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.24,20),M('#f4f4f2',{roughness:.9})),0.27,h+0.135,0.04);
     put(box(0.12,0.24,0.1,M('#d9442b')),0.42,h+0.12,-0.2);
   }
+  // small floor badge in front of the sink, just for fun (a simple crown-and-RM emblem in white, gold and purple)
+  { const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+    x.fillStyle='#f6f3ea'; x.beginPath(); x.arc(128,140,100,0,Math.PI*2); x.fill();
+    x.lineWidth=10; x.strokeStyle='#d4a72c'; x.stroke();
+    x.save(); x.beginPath(); x.arc(128,140,95,0,Math.PI*2); x.clip(); x.fillStyle='#5b3c8c'; x.translate(128,140); x.rotate(-0.6); x.fillRect(-120,-16,240,32); x.restore();
+    x.fillStyle='#d4a72c'; x.beginPath(); x.moveTo(78,52); x.lineTo(92,14); x.lineTo(110,40); x.lineTo(128,6); x.lineTo(146,40); x.lineTo(164,14); x.lineTo(178,52); x.closePath(); x.fill();
+    x.fillRect(78,46,100,12);
+    x.fillStyle='#d4a72c'; x.font='bold 74px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('RM',128,146);
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.55),new THREE.MeshBasicMaterial({map:t,alphaTest:0.5}));
+    m.rotation.x=-Math.PI/2; m.rotation.z=Math.PI/2; m.position.set(WALL_X-0.09-0.33-1.1,0.02,belts.z-0.85); scene.add(m); }
   // by the entrance on the left (photos): the steel door, open inward, and a dark cabinet on the left wall in front of the beige one
   { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=Math.PI/2-0.35; scene.add(g);
     const dm=M('#6d6259',{metalness:.55,roughness:.5});
