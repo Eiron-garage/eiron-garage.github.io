@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-24d';
+const BUILD='2026-12-24e';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -562,7 +562,7 @@ function buildDeco(){
   // Real Madrid crest on the floor in front of the sink, just for fun (the picture is inlined below as RM_PNG)
   { const t=new THREE.TextureLoader().load(RM_PNG); t.colorSpace=THREE.SRGBColorSpace;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(0.78,1.05),new THREE.MeshBasicMaterial({map:t,alphaTest:0.5}));
-    m.rotation.x=-Math.PI/2; m.rotation.z=Math.PI/2; m.position.set(WALL_X-0.09-0.33-1.4,0.02,belts.z-0.95); scene.add(m); }
+    m.rotation.x=-Math.PI/2; m.position.set(0,0.02,belts.z) /* middle of the main aisle, level with the sink, crown toward the back wall */; scene.add(m); }
   // by the entrance on the left (photos): the steel door, open inward, and a dark cabinet on the left wall in front of the beige one
   { const g=new THREE.Group(); g.position.set(-AISLE/2,0,0.45); g.rotation.y=Math.PI/2-0.35; scene.add(g);
     const dm=M('#6d6259',{metalness:.55,roughness:.5});
