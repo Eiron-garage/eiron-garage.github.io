@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-23q';
+const BUILD='2026-12-24a';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -1174,10 +1174,11 @@ document.getElementById('scan').addEventListener('click',async e=>{
     m.blur(); setTimeout(()=>m.focus(),30); return;}
   if(b.id==='scanClose')return closeScan();
   if(b.id==='scanCopy'){
-    const here=items.filter(it=>it.unit===scan.loc.unit&&it.level===scan.loc.level).sort((a,b)=>a.sku.localeCompare(b.sku));
-    if(!here.length){toast(`אין עדיין פריטים ב־${scanLoc()}`);return;}
+    const here=items.filter(it=>it.unit===scan.loc.unit).sort((a,b)=>(a.level-b.level)||String(a.bin||'').localeCompare(String(b.bin||''))||a.sku.localeCompare(b.sku)); // whole rack, all levels
+    if(!here.length){toast(`אין עדיין פריטים ב־${scan.loc.unit}`);return;}
     const lines=['מק"ט\tמותג\tמיקום\tכמות\tשם',...here.map(it=>[it.sku,BRANDS[it.brand]?.label||it.brand,it.loc,it.qty,it.name||''].join('\t'))];
-    const txt=`רשימת סריקה מהמחסן, לבדיקה: ${scan.loc.unit}${unitById[scan.loc.unit]?.type==='spot'?'':scan.loc.level} (${here.length} שורות)\n`+lines.join('\n');
+    const tot=here.reduce((n,it)=>n+(+it.qty||0),0);
+    const txt=`רשימת סריקה מהמחסן, לבדיקה: ${scan.loc.unit} כל הקומות (${here.length} שורות, ${tot} יחידות)\n`+lines.join('\n');
     const fallback=()=>{$s('scanCopyBox').innerHTML='<textarea class="cp" id="scanCopyText" readonly style="width:100%;height:90px"></textarea>';const t=$s('scanCopyText');t.value=txt;t.focus();t.select();toast('סמנו את הטקסט והעתיקו');};
     try{navigator.clipboard.writeText(txt).then(()=>toast(`הועתקו ${here.length} שורות. הדביקו בשיחה עם Claude.`),fallback);}catch{fallback();}
     return;
