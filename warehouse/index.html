@@ -317,7 +317,7 @@ input[type=file]{color:var(--muted);font-size:14px}
       <div class="scan-brands" id="scanBrands"></div>
       <p class="hint" id="scanHint">מקלידים את המק״ט ולוחצים <b>הוסף</b>. אותו מק״ט שוב באותו מיקום מוסיף 1 לכמות. לאותיות (M, AA, E) לוחצים ABC.</p>
       <div class="scan-card" id="scanCard"></div>
-      <h3 style="margin:4px 0 0">בסבב הזה: <span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
+      <h3 style="margin:4px 0 0"><span id="scanCount">0</span> <button type="button" id="scanCopy">העתקה לשליחה ל־Claude</button></h3>
       <div id="scanCopyBox"></div>
       <ul class="scan-list" id="scanList"></ul>
       <button type="button" class="btn cam-toggle" id="scanCamBtn">📷 סריקה במצלמה</button>
@@ -433,7 +433,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-27a';
+const BUILD='2026-12-27b';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -1029,7 +1029,8 @@ function renderScanCard(){
       <div class="actions">${e.again?'':`<button type="button" class="btn small danger" data-sc="undo">${e.isNew?'ביטול, זה לא נכון':'ביטול הספירה הזו (−1)'}</button>`}</div>`;
   }
   $s('scanList').innerHTML=scanRows().slice(0,30).map(x=>{const it=byKey[x.key];return `<li><span class="code">${esc(x.sku)}</span><span>${esc(it?.name||'')}</span><span class="code">${x.loc}</span><b>${it?it.qty:x.qty}</b></li>`;}).join('');
-  $s('scanCount').textContent=scan.session.length;
+  {const here=scan.loc?items.filter(it=>it.unit===scan.loc.unit):[];const tot=here.reduce((a,it)=>a+(+it.qty||0),0);
+   $s('scanCount').textContent=scan.loc?`${scan.loc.unit}: ${here.length} שורות, ${tot} יחידות`:'';}
 }
 // Sound. iPhone silences a Web Audio context after the app was left and does not always bring it back,
 // so the beeps are small WAV files played by <audio> elements, unlocked by a tap and re-unlocked on every tap.
