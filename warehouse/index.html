@@ -135,6 +135,7 @@ button.stat:hover{border-color:var(--hazard)}
 .card .name{font-size:17px}
 .bigloc{display:flex;align-items:stretch;gap:8px}
 .bigloc .code{flex:1;background:var(--hazard);color:var(--hazard-ink);font-size:30px;font-weight:600;border-radius:8px;padding:6px 12px;text-align:center}
+.bigloc .code.full{font-family:var(--f-body);font-size:24px;direction:rtl;line-height:1.25;padding:10px 12px}
 .bigloc .code.none{background:var(--panel);color:var(--muted);font-size:15px;font-family:var(--f-body);padding:12px;direction:rtl}
 .bigloc button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 12px;font-size:13px}
 .facts{display:flex;gap:6px 16px;color:var(--muted);font-size:13px;flex-wrap:wrap}
@@ -421,6 +422,7 @@ const backZ=BACK_IN-0.69+1.2, WALL_X_PRE=AISLE/2+RL+0.45;
 }
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
 const SIDE_HE={S:'אזורים נוספים',L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
+const locFull=(it,u)=>`${u.type==='spot'?esc(u.label):u.type==='cabinet'?'ארון':'מדף '+u.id} · קומה ${it.level}${it.bin?' · ארגז '+esc(it.bin):''}`;
 const where=u=>u.type==='spot'?u.label:u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
 // location text as written on the shelves: F3, F3b5 (bin), ארון-2
 const locOf=(unit,level,bin)=>unitById[unit]?.type==='spot'?unit:unit?`${unit}${unit.length>1?'-':''}${level}${bin||''}`:'';
@@ -433,7 +435,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-27b';
+const BUILD='2026-12-28a';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -1376,8 +1378,8 @@ function unitHTML(){
     card=`<div class="card">
       <div class="card-top"><span class="pill" ${cssC(sel.brand)}>${BRANDS[sel.brand].label}</span><span class="code sku">${esc(sel.sku)}</span>${sel.demo?'<span class="q warn">דוגמה</span>':''}</div>
       <div class="name">${esc(sel.name)}</div>
-      <div class="bigloc">${sel.valid?`<span class="code" id="locCode">${sel.loc}</span><button type="button" data-act="copy">העתק</button>`:`<span class="code none">${sel.unit?`המיקום הרשום (${esc(sel.unit)}) לא קיים במפה`:'עדיין לא שובץ במדף. לחצו "עריכה" כדי לבחור מיקום.'}</span>`}</div>
-      ${sel.valid?`<div class="facts"><span>${where(u)}</span><span>קומה <b>${sel.level}</b></span>${sel.bin?`<span>ארגז <b>${esc(sel.bin)}</b></span>`:''}</div>`:''}
+      <div class="bigloc">${sel.valid?`<span class="code full" id="locCode">${locFull(sel,u)}</span><button type="button" data-act="copy">העתק</button>`:`<span class="code none">${sel.unit?`המיקום הרשום (${esc(sel.unit)}) לא קיים במפה`:'עדיין לא שובץ במדף. לחצו "עריכה" כדי לבחור מיקום.'}</span>`}</div>
+      ${sel.valid?`<div class="facts"><span>${where(u)}</span><span>קוד: <b class="code">${sel.loc}</b></span></div>`:''}
       <div class="qtyrow">${edit?`<div class="stepper"><button type="button" data-act="dec" aria-label="פחות">−</button><input id="qtyIn" type="number" inputmode="numeric" min="0" value="${q}" aria-label="כמות במלאי"><button type="button" data-act="inc" aria-label="יותר">+</button></div>
         ${dirty?'<button class="btn primary small" data-act="saveqty">שמור כמות</button>':`<span class="q ${qtyClass(sel.qty)}">${qtyText(sel.qty)}</span>`}`
         :`<span class="q ${qtyClass(sel.qty)}" style="font-size:14px;padding:3px 12px">${qtyText(sel.qty)}</span>`}</div>
@@ -1540,7 +1542,7 @@ body.addEventListener('click',e=>{
   if(a==='dec'||a==='inc'){const it=curItem();state.qtyDraft=Math.max(0,(state.qtyDraft??it.qty)+(a==='inc'?1:-1));return renderKeepScroll();}
   if(a==='saveqty')return saveQty();
   if(a==='copy'){
-    const txt=curItem()?.loc; if(!txt)return;
+    const it=curItem(); if(!it?.loc)return; const txt=locFull(it,unitById[it.unit]).replace(/&[^;]+;/g,'');
     try{navigator.clipboard.writeText(txt).then(()=>toast(`המיקום ${txt} הועתק`),selectLoc);}catch{selectLoc();}
   }
 });
