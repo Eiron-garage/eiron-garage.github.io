@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#121416">
+<script>try{const t=localStorage.getItem('mahsanTheme');if(t&&t!=='dark')document.documentElement.dataset.theme=t;}catch{}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="מחסן עירון">
@@ -33,6 +34,10 @@
   --f-code:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
+html[data-theme="light"]{--ground:#e6e9ec;--panel:#ffffff;--panel-2:#f0f2f4;--line:#c9d0d6;--ink:#14181c;--muted:#56616b;--ok:#1b8f58;--warn:#b86e0c;--bad:#cf3434;color-scheme:light}
+html[data-theme="light"] :is(.panel h3 button,.key b,.row .loc,.preview .code,.act.move,#scanCopy){color:#8a6a00}
+html[data-theme="contrast"]{--ground:#000000;--panel:#0a0a0a;--panel-2:#171717;--line:#6b6b6b;--ink:#ffffff;--muted:#d6d6d6;--ok:#5ee6a3;--warn:#ffb648;--bad:#ff6b6b}
+html[data-theme="contrast"] body{font-weight:500}
 html,body{height:100%;margin:0}
 body{padding-top:env(safe-area-inset-top,0px)}
 [hidden]{display:none!important}
@@ -302,6 +307,7 @@ input[type=file]{color:var(--muted);font-size:14px}
   <div class="views">
     <button type="button" id="vOver">מבט על</button>
     <button type="button" id="vDoor">מהכניסה</button>
+    <button type="button" id="vTheme" aria-label="החלפת צבעים">צבעים: כהה</button>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
@@ -435,7 +441,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-28a';
+const BUILD='2026-12-28b';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -1604,6 +1610,18 @@ chips.addEventListener('click',e=>{
 document.getElementById('me').onclick=()=>{state.view='me';render();openPanel();};
 document.getElementById('vOver').onclick=VIEWS.over;
 document.getElementById('vDoor').onclick=VIEWS.door;
+const THEMES=[['dark','כהה'],['light','בהיר'],['contrast','ניגודיות גבוהה']];
+function applyTheme(t){
+  if(!THEMES.some(x=>x[0]===t))t='dark';
+  if(t==='dark')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  const g=getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()||'#121416';
+  scene.background=new THREE.Color(g); scene.fog.color.set(g);
+  document.querySelector('meta[name="theme-color"]').content=g;
+  document.getElementById('vTheme').textContent='צבעים: '+THEMES.find(x=>x[0]===t)[1];
+  try{localStorage.setItem('mahsanTheme',t);}catch{}
+}
+document.getElementById('vTheme').onclick=()=>{const cur=document.documentElement.dataset.theme||'dark';const i=THEMES.findIndex(x=>x[0]===cur);applyTheme(THEMES[(i+1)%THEMES.length][0]);toast('צבעים: '+THEMES[(i+1)%THEMES.length][1]);};
+applyTheme(document.documentElement.dataset.theme||'dark');
 document.getElementById('handle').onclick=()=>{panel.classList.toggle('min');viewOffset();};
 function openPanel(){panel.classList.remove('min');requestAnimationFrame(viewOffset);}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&state.view!=='home'&&!state.busy)goHome();});
