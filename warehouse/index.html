@@ -426,12 +426,45 @@ const backZ=BACK_IN-0.69+1.2, WALL_X_PRE=AISLE/2+RL+0.45;
   spot('רצועות E','רצועות על הלוח ליד מדף E',-(AISLE/2+RL+0.3),E.z+(Math.abs(E.rot)<0.1?1:-1)*(RD/2+SIDE_AISLE/2),Math.PI/2,1.0,2.0); // on the wall in the strip in front of E, not behind the rack
   spot('רצועות W','רצועות מעל הכיור ליד מדף W',WALL_X_PRE-0.05,W.z+RD+0.7,-Math.PI/2,1.2,2.0);
 }
-// Rack X: the black metal rack by W (mixed MAN / IVECO), against the entrance wall on the right, like A on the left.
-{ const X_LEN=2.4; units.push({id:'X',side:'R',row:0,face:0,single:true,type:'rack',x:WALL_X_PRE-0.09-X_LEN/2-0.35,z:A_Z,rot:Math.PI,w:X_LEN,d:RD,h:2.2,levels:RACK_LEVELS,slots:1,binLevels:[],flip:false}); }
+// Rack X: the long black two-bay rack on the right wall, next to the sink under the belts by W (mixed MAN / IVECO).
+{ const belts=units.find(u=>u.id==='רצועות W'), X_LEN=3.6; units.push({id:'X',side:'R',row:0,face:0,single:true,type:'rack',x:WALL_X_PRE-0.09-0.3,z:belts.z+1.0+X_LEN/2,rot:-Math.PI/2,w:X_LEN,d:0.6,h:2.0,levels:[0.1,0.55,1.0,1.45],slots:1,binLevels:[],flip:false}); }
+// Rooms in front of the big warehouse (walk-through photos of 29.12). Seen from the main door, which is on the right of
+// the warehouse door: the central room, where the storekeepers sit, and the carton room behind the white door in its far
+// corner. No default brand anywhere here.
+//  Central room: on the warehouse wall the bag wall next to the brown door, the floor pile in front of it; far wall: the two
+//  beige cabinets and the clear drawers; the wall on the left: the white door at its far end, the blue drawers over the
+//  black cabinet, the desk under the clock and the main desk by the window and the main door.
+//  Carton room, behind the wall with the clock: through the door the big black rack straight ahead, the electric box just
+//  inside on the right. The door wall has the refrigerant boxes, the blue rack, the work-clothes cabinet and the fan in the
+//  corner, with one long high shelf over all of it; the air springs rack next to the big rack; the carton rack stands in
+//  the middle with an aisle on each side, both aisles end at the wall with the ladder and the cables.
+const ANX={cx0:-3.6,cx1:1.4,cz0:0.6,cz1:4.6, kx0:-3.8,kx1:0.8,kz0:4.6,kz1:7.9, door0:-3.45,door1:-2.6, main0:0.75,main1:1.85};
+{
+  const C='חלל מרכזי', K='מחסן קרטונים';
+  const rack=(id,title,x,z,rot,w,d,h,levels,extra)=>units.push({id,title,area:K,side:'K',type:'rack',x,z,rot,w,d,h,levels,slots:1,binLevels:[],flip:false,...extra});
+  const drawers=(id,title,x,z,rot,w,base,rows,cols,extra)=>{const rh=0.24, levels=Array.from({length:rows},(_,i)=>base+i*rh);
+    units.push({id,title,area:C,side:'K',type:'drawers',x,z,rot,w,d:0.3,h:base+rows*rh+0.04,levels,slots:1,cols,...extra});};
+  const floorSpot=(id,label,area,x,z,rot,w,d)=>units.push({id,label,area,side:'S',type:'spot',floor:true,x,z,rot,w,d,h:0.12,levels:[0.01],slots:1});
+  // central room
+  drawers('קיר שקיות','קיר השקיות',-1.6,ANX.cz0+0.17,0,1.2,0.75,5,4,{baseColor:'#c9b48e'});
+  floorSpot('רצפה כניסה','על הרצפה מול קיר השקיות',C,-1.35,1.3,0,1.6,0.8);
+  drawers('מגירות כחולות','המגירות הכחולות מתחת לשעון',-1.75,ANX.cz1-0.17,Math.PI,1.6,0.85,5,9,{baseColor:'#2b2624'});
+  floorSpot('שידה שחורה','על השידה השחורה ולידה',C,-1.75,3.95,0,1.5,0.6);
+  drawers('מגירות שקופות','המגירות השקופות ליד הדלת הלבנה',ANX.cx0+0.17,3.7,Math.PI/2,1.1,0.8,6,6,{clear:true});
+  floorSpot('רצפה מגירות','על הרצפה מתחת למגירות השקופות',C,ANX.cx0+0.65,3.7,Math.PI/2,1.1,0.6);
+  // carton room
+  const far=ANX.kz1-0.09, dw=ANX.kz0+0.09;
+  rack('מדף גדול','המדף השחור הגדול',-2.45,far-0.3,Math.PI,2.3,0.6,2.0,[0.1,0.55,1.0,1.45]);
+  rack('בלונים','מדף הבלונים',-0.05,far-0.25,Math.PI,1.5,0.5,1.9,[0.1,0.55,1.0,1.45]);
+  rack('מדף קרטונים','מדף הקרטונים באמצע',-0.3,6.35,0,1.9,0.6,2.0,[0.1,0.55,1.0,1.45]);
+  rack('מדף כחול','המדף הכחול',-1.5,dw+0.28,0,1.5,0.55,2.2,[0.08,0.5,0.93,1.36,1.79],{color:'#2a52b8'});
+  rack('מדף עליון','המדף העליון מעל הדלת',-1.45,dw+0.25,0,4.5,0.5,2.75,[2.35],{color:'#2a52b8',shelfOnly:true});
+  floorSpot('רצפת קרטונים','על הרצפה במחסן הקרטונים',K,-2.55,6.15,0,1.6,0.9);
+}
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
 const SIDE_HE={S:'אזורים נוספים',L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
-const locFull=(it,u)=>`${u.type==='spot'?esc(u.label):u.type==='cabinet'?'ארון':'מדף '+u.id} · קומה ${it.level}${it.bin?' · ארגז '+esc(it.bin):''}`;
-const where=u=>u.type==='spot'?u.label:u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
+const locFull=(it,u)=>`${u.type==='spot'?esc(u.label):u.title?esc(u.title):u.type==='cabinet'?'ארון':'מדף '+u.id} · ${u.type==='drawers'?'שורה':'קומה'} ${it.level}${it.bin?(u.type==='drawers'?' · מגירה ':' · ארגז ')+esc(it.bin):''}`;
+const where=u=>u.type==='spot'?u.label:u.area?`${u.title} · ${u.area}`:u.type==='cabinet'?'ארון משמאל לכניסה':`מדף ${u.id} · ${SIDE_HE[u.side]}`;
 // location text as written on the shelves: F3, F3b5 (bin), ארון-2
 const locOf=(unit,level,bin)=>unitById[unit]?.type==='spot'?unit:unit?`${unit}${unit.length>1?'-':''}${level}${bin||''}`:'';
 const WALL_X=AISLE/2+RL+0.45;
@@ -443,7 +476,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29c';
+const BUILD='2026-12-29e';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -491,7 +524,7 @@ const box=(w,h,d,mat)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
 function canvasTex(w,h,draw,repeat){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...repeat);}t.anisotropy=4;return t;}
 
 // structure materials (shared)
-const matRack=M('#1c1e21',{metalness:.45,roughness:.5});
+const matRack=M('#1c1e21',{metalness:.45,roughness:.5}), matRackBase=matRack;
 const matDeck=M('#2b2e32',{metalness:.3,roughness:.65});
 const matBin=M('#2f5bd3',{roughness:.5});
 const matCab=M('#8f7f6d',{metalness:.3,roughness:.55});
@@ -536,6 +569,22 @@ wall(floorLen,-WALL_X,0.6-floorLen/2,Math.PI/2);
 wall(floorLen,WALL_X,0.6-floorLen/2,-Math.PI/2,false,true);
 wall(WALL_X*2,0,0.6-floorLen,0);
 // no entrance wall, so the model stays visible from the front
+// the rooms in front: floors (red-brown in the carton room, as in the photos) and low see-through walls, so nothing hides
+{ const fl=(x0,x1,z0,z1,mat)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),mat);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,0.003,(z0+z1)/2);scene.add(m);};
+  fl(ANX.cx0,ANX.cx1,ANX.cz0,ANX.cz1,new THREE.MeshStandardMaterial({map:floorTex,roughness:.95}));
+  fl(ANX.kx0,ANX.kx1,ANX.kz0,ANX.kz1,M('#4a2c29',{roughness:.9}));
+  const H=2.9, see=new THREE.MeshStandardMaterial({color:'#d9d6cf',roughness:.95,transparent:true,opacity:.16,depthWrite:false});
+  const w=(x0,z0,x1,z1,mat)=>{const len=Math.hypot(x1-x0,z1-z0),m=box(len,H,0.14,mat);m.position.set((x0+x1)/2,H/2,(z0+z1)/2);m.rotation.y=-Math.atan2(z1-z0,x1-x0);scene.add(m);};
+  // central room
+  w(ANX.cx0,ANX.cz0,-AISLE/2,ANX.cz0,see);                                   // against the warehouse, left of the brown door
+  w(ANX.cx1,ANX.cz0,ANX.cx1,ANX.main0,see); w(ANX.cx1,ANX.main1,ANX.cx1,ANX.cz1,see); // main door wall
+  w(ANX.cx0,ANX.cz1,ANX.door0,ANX.cz1,see); w(ANX.door1,ANX.cz1,ANX.cx1,ANX.cz1,see); // the wall with the clock, white door at its end
+  w(ANX.cx0,ANX.cz0,ANX.cx0,ANX.cz1,see);                                    // far wall
+  // carton room, behind the clock wall
+  w(ANX.kx0,ANX.kz0,ANX.kx0,ANX.kz1,matWall);                                // right of the door, with the electric box
+  w(ANX.kx0,ANX.kz1,ANX.kx1,ANX.kz1,see); w(ANX.kx1,ANX.kz0,ANX.kx1,ANX.kz1,see);
+  for(const [x,z] of[[-1.5,6.3],[-1.2,2.6]]){const p=new THREE.PointLight('#fff4dc',4,6,1.6);p.position.set(x,2.6,z);scene.add(p);}
+}
 
 // ceiling lights
 for(let z=-1.9;z>backZ+0.6;z-=3.6){
@@ -552,7 +601,7 @@ function cellLocal(u,level,slot){
 }
 function tag(o,u){o.traverse(m=>{m.userData.unit=u;});return o;}
 
-// Only for looks: the long two-bay rack by the door (fluids, tools) and the sink under the belts near W.
+// Only for looks: the sink under the belts near W (the long rack next to it is rack X).
 // Not places for counting, so they are not in the units list.
 function buildDeco(){
   const W=unitById.W, belts=unitById['רצועות W'], ang=-Math.PI/2;
@@ -577,27 +626,78 @@ function buildDeco(){
     const dm=M('#4b4540',{metalness:.45,roughness:.55});
     const b=box(0.66,1.9,0.5,dm); b.position.y=0.95; g.add(b);
     const seam=box(0.01,1.8,0.01,M('#222')); seam.position.set(0,0.95,0.255); g.add(seam); }
-  // long black rack, two bays, toward the entrance from the sink
-  const bayW=1.8, bd=0.6, levels=[0.1,0.55,1.0,1.45,1.95], hh=2.0, pw=0.055;
-  const z0=belts.z+1.0+bayW/2;
-  const colors=['#b98a52','#c9a06a','#f1f1ee','#d64a62','#3a6fd0','#e9e2cf','#9a6d3c'];
-  let k=7;
-  for(let b=0;b<2;b++){
-    const g=grp(WALL_X-0.09-bd/2,z0+b*bayW), put=(m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m;};
-    for(const sx of[-1,1])for(const sz of[-1,1])put(box(pw,hh,pw,matRack),sx*(bayW/2-pw/2),hh/2,sz*(bd/2-pw/2));
-    for(const y of levels){put(box(bayW-0.02,0.018,bd-0.02,matDeck),0,y,0);for(const sz of[-1,1])put(box(bayW,0.07,0.035,matRack),0,y-0.02,sz*(bd/2-0.017));}
-    // some boxes and jugs on the shelves
-    levels.slice(0,4).forEach((y,i)=>{let x=-bayW/2+0.08;
-      while(x<bayW/2-0.3){k=(k*16807)%2147483647; const r=(k%1000)/1000, bw=0.22+r*0.3, bh=Math.min(0.38,0.14+r*0.26);
-        if(x+bw>bayW/2-0.06)break;
-        put(box(bw,bh,0.32+r*0.15,M(colors[(k>>3)%colors.length],{roughness:.85})),x+bw/2,y+bh/2+0.01,0.02);
-        x+=bw+0.04+r*0.12;}});
+  // ---- the rooms in front (looks only) ----
+  const R=(x,z,rot)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;scene.add(g);return g;};
+  const P=(g,m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m;};
+  const wood=M('#a4612f',{roughness:.7}), blk=M('#151618',{roughness:.5}), beige=M('#a8998a',{metalness:.35,roughness:.5}), white=M('#e6e3dc',{roughness:.8});
+  const card=['#b98a52','#c9a06a','#a87c47','#d2b07a','#9a6d3c','#e9e2cf'];
+  const boxes=(g,x0,x1,y,z,d,seed,maxH)=>{let x=x0,k=seed; while(x<x1-0.15){k=(k*16807)%2147483647; const r=(k%1000)/1000, bw=Math.min(0.2+r*0.35,x1-x), bh=0.15+r*(maxH-0.15);
+      P(g,box(bw-0.02,bh,d,M(card[k%card.length],{roughness:.85})),x+bw/2,y+bh/2,z); x+=bw;}};
+  const chair=(g,x,z,rot)=>{const c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=rot;g.add(c);
+    P(c,box(0.52,0.1,0.5,blk),0,0.5,0); P(c,box(0.52,0.7,0.1,blk),0,0.9,0.24); P(c,new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.45,8),matSteel),0,0.24,0);
+    P(c,box(0.6,0.03,0.06,matSteel),0,0.04,0); P(c,box(0.06,0.03,0.6,matSteel),0,0.04,0);};
+  const screen=(g,x,y,z,ry)=>{const s=P(g,box(0.6,0.36,0.03,blk),x,y+0.24,z);s.rotation.y=ry||0;P(g,box(0.05,0.2,0.05,blk),x,y+0.1,z+0.02);
+    const glow=P(g,new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.31),new THREE.MeshBasicMaterial({color:'#dfe6ee'})),x,y+0.24,z+0.02);glow.rotation.y=ry||0;};
+  // main door: blue steel frame, the door open out; the counter window with the plant pots next to it
+  { const g=R(ANX.cx1,ANX.main0,0), blue=M('#22348c',{metalness:.5,roughness:.45});
+    P(g,box(0.12,2.3,0.1,blue),0,1.15,0); P(g,box(0.12,2.3,0.1,blue),0,1.15,ANX.main1-ANX.main0); P(g,box(0.12,0.1,ANX.main1-ANX.main0,blue),0,2.3,(ANX.main1-ANX.main0)/2);
+    const d=P(g,box(0.05,2.2,1.0,blue),0.45,1.1,ANX.main1-ANX.main0-0.05); d.rotation.y=-1.1;
+    P(g,box(0.16,0.06,1.5,wood),-0.02,1.05,2.3); P(g,box(0.04,0.9,1.5,M('#9ec3d6',{transparent:true,opacity:.35,roughness:.1})),0,1.55,2.3);
+    for(const z of[1.85,2.3,2.75]){P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.08,0.16,12),M('#b4502e')),-0.02,1.16,z);
+      P(g,new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),M('#5f8f3a',{roughness:.9})),-0.02,1.36,z);} }
+  // main desk by the window (the main computer), its black chair and the bin
+  { const g=R(0.75,3.55,-Math.PI/2);
+    P(g,box(1.3,0.04,0.7,wood),0,0.76,0); P(g,box(0.05,0.74,0.65,blk),-0.62,0.37,0); P(g,box(0.4,0.74,0.6,M('#8f8a84')),0.42,0.37,0);
+    screen(g,0.1,0.78,-0.22,0); P(g,box(0.45,0.02,0.16,blk),0,0.79,0.05); P(g,box(0.45,0.3,0.4,M('#d8d6d0')),-0.4,0.93,-0.1);
+    chair(g,0,0.72,Math.PI); P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.17,0.5,14),blk),0.5,0.25,0.7); }
+  // the desk under the clock with its screen, drawers, the second chair with the jacket; the clock and the notice board
+  { const g=R(-0.2,ANX.cz1-0.4,Math.PI);
+    P(g,box(1.3,0.04,0.7,M('#3b3532',{roughness:.6})),0,0.76,0); P(g,box(0.05,0.74,0.65,blk),0.62,0.37,0); P(g,box(0.45,0.74,0.6,wood),-0.4,0.37,0);
+    screen(g,0.3,0.78,-0.22,0); P(g,box(0.3,0.36,0.32,M('#8d9094')),-0.25,0.96,-0.15); P(g,box(0.25,0.3,0.28,M('#e8e2cf')),-0.5,0.93,-0.15);
+    chair(g,-0.1,0.75,Math.PI); P(g,box(0.4,0.5,0.08,M('#1d1e22')),-0.1,0.85,0.98);
+    const clock=P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.05,28),M('#5a1f1c')),-0.75,2.0,-0.33); clock.rotation.x=Math.PI/2;
+    const face=P(g,new THREE.Mesh(new THREE.CircleGeometry(0.2,28),M('#f6f4ee')),-0.75,2.0,-0.30); face.rotation.y=Math.PI;
+    P(g,box(1.0,0.8,0.02,M('#b88d5a')),0.35,1.75,-0.34); }
+  // two tall beige cabinets on the far wall (closed, nothing to count) and the stool in front of them
+  for(const z of[0.95,1.95]){const g=R(ANX.cx0+0.3,z+0.45,Math.PI/2); P(g,box(0.9,2.0,0.5,beige),0,1.0,0); P(g,box(0.01,1.9,0.01,M('#333')),0,1.0,0.26);
+    P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.02,12),M('#888',{metalness:.8})),0.06,1.05,0.27).rotation.x=Math.PI/2;}
+  { const g=R(ANX.cx0+0.95,1.4,0); P(g,box(0.4,0.04,0.4,M('#2c3a66')),0,0.45,0); for(const sx of[-1,1])for(const sz of[-1,1])P(g,box(0.03,0.45,0.03,M('#2c3a66')),sx*0.17,0.22,sz*0.17); }
+  // the white door into the carton room, open into the carton room; the air conditioner over the clear drawers
+  { const dl=ANX.door1-ANX.door0, g=R(ANX.door0,ANX.cz1,0);
+    const d=P(g,box(dl,2.05,0.05,white),0.12,1.03,dl/2+0.1); d.rotation.y=-1.3;
+    P(g,box(dl+0.1,0.12,0.16,M('#c7c2b8')),dl/2,2.12,0);
   }
+  { const g=R(ANX.cx0+0.14,3.75,0); P(g,box(0.24,0.3,0.9,M('#f4f4f2',{roughness:.4})),0,2.45,0); }
+  // carton room: the work-clothes cabinet (not counted), the fan, the refrigerant boxes by the door
+  { const g=R(-0.4,ANX.kz0+0.09+0.27,0); P(g,box(0.55,1.85,0.5,M('#8e8a86',{metalness:.35,roughness:.5})),0,0.93,0); }
+  { const g=R(0.3,ANX.kz0+0.3,-Math.PI/2); const f=P(g,new THREE.Mesh(new THREE.TorusGeometry(0.32,0.05,8,24),M('#e6efd8')),0,0.4,0); f.rotation.y=0.6;
+    for(let i=0;i<8;i++){const b=P(g,box(0.08,0.3,0.02,M('#e6efd8')),Math.sin(i*0.785)*0.13*Math.cos(0.6),0.4+Math.cos(i*0.785)*0.13,Math.sin(i*0.785)*0.13*-Math.sin(0.6));b.rotation.set(0,0.6,i*0.785);}
+    P(g,box(0.12,0.95,0.85,M('#c39a62')),-0.1,0.48,-0.55); }
+  { const g=R(ANX.door1+0.15,ANX.kz0+0.25,0); for(let i=0;i<4;i++)P(g,box(0.3,0.42,0.3,M('#121314')),0,0.21+i*0.43,0); }
+  // the electric box on the wall and the white cart with the machine, cables and buckets, right of the door
+  { const g=R(ANX.kx0+0.09,5.25,Math.PI/2); P(g,box(0.8,0.9,0.18,M('#c4b9a6',{metalness:.3})),0,1.75,0.09);
+    P(g,box(0.7,0.75,0.55,M('#e4e1da')),-0.05,0.38,0.42); P(g,box(0.55,0.25,0.45,blk),-0.05,0.88,0.42);
+    const coil=P(g,new THREE.Mesh(new THREE.TorusGeometry(0.2,0.025,6,20),M('#5e1a1a')),-0.05,1.03,0.42); coil.rotation.x=Math.PI/2;
+    for(const [x,c] of[[0.55,'#2b2b2b'],[0.55,'#f2efe8']])P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.16,0.38,14),M(c)),x,c==='#2b2b2b'?0.19:0.57,0.45);
+    P(g,box(0.4,0.42,0.4,M('#c79a5c')),0.55,0.97,0.45); }
+  // the far wall: bubble-wrap sacks between the big rack and the air springs rack, boxes stacked up to the ceiling
+  { const g=R(-1.05,ANX.kz1-0.4,0); for(const [x,z,h] of[[0,-0.1,1.1],[0.15,0.15,0.9],[-0.05,0.3,0.7]])P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.25,h,10),M('#eef0f2',{transparent:true,opacity:.85,roughness:.3})),x,h/2,z); }
+  { const big=unitById['מדף גדול'], air=unitById['בלונים'], mid=unitById['מדף קרטונים'];
+    for(const [u,seed,mh] of[[big,5,0.5],[air,9,0.75],[mid,13,0.4]]){const g=R(u.x,u.z,u.rot); boxes(g,-u.w/2+0.05,u.w/2-0.05,u.h+0.01,0,u.d-0.05,seed,mh);} }
+  // the drum on a box at the end of the carton rack, by the open floor
+  { const g=R(-1.55,6.35,0); P(g,box(0.5,0.45,0.45,M('#b98a52')),0,0.23,0);
+    P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.4,16),M('#5a4436',{metalness:.4})),0,0.65,0);
+    P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.2,0.15,16),M('#3a7bd5',{transparent:true,opacity:.8})),0,0.82,0); }
+  // the end wall: the blue board with the hose and cable coils, the ladder
+  { const g=R(ANX.kx1-0.09,6.6,-Math.PI/2); P(g,box(1.3,0.8,0.03,M('#26346e')),0,1.75,0);
+    for(const [x,y,r] of[[-0.3,1.9,0.3],[0.2,1.95,0.26],[0.35,1.45,0.22]]){const c=P(g,new THREE.Mesh(new THREE.TorusGeometry(r,0.035,6,24),blk),x,y,0.06);}
+    const lad=new THREE.Group(); lad.position.set(0.25,0,0.2); lad.rotation.x=-0.12; g.add(lad);
+    for(const sx of[-1,1])P(lad,box(0.04,1.5,0.04,matSteel),sx*0.22,0.75,0); for(let i=1;i<5;i++)P(lad,box(0.44,0.03,0.12,matSteel),0,i*0.3,0); }
 }
 // Two little workers, Sagi and Daniel, for fun: now and then one runs in from the entrance to a random rack,
 // takes a box and runs out again. Only for looks (clicks pass through them).
 function makeWorkers(){
-  const racks=units.filter(u=>u.type==='rack');
+  const racks=units.filter(u=>u.type==='rack'&&!u.area);
   const mk=(name,shirt,pants,delay)=>{
     const g=new THREE.Group(); g.visible=false; scene.add(g);
     const skin=M('#e0b48c',{roughness:.7}), sh=M(shirt,{roughness:.7}), pa=M(pants,{roughness:.8});
@@ -665,13 +765,17 @@ function buildUnit(u){
   const g=new THREE.Group(); g.position.set(u.x,0,u.z); g.rotation.y=u.rot; u.group=g; scene.add(g);
   const add=m=>{g.add(tag(m,u));return m;};
   if(u.type==='drawers'){
-    const base=add(box(u.w,u.levels[0],u.d,matCab)); base.position.y=u.levels[0]/2;
-    const back=add(box(u.w,u.h-u.levels[0],0.04,matCab)); back.position.set(0,(u.h+u.levels[0])/2,-u.d/2+0.02);
+    const bm=u.baseColor?M(u.baseColor,{roughness:.6}):matCab;
+    const base=add(box(u.w,u.levels[0],u.d,bm)); base.position.y=u.levels[0]/2;
+    const back=add(box(u.w,u.h-u.levels[0],0.04,bm)); back.position.set(0,(u.h+u.levels[0])/2,-u.d/2+0.02);
     u.drawers={};
     for(let l=1;l<=u.levels.length;l++)for(let s=0;s<u.slots;s++){
-      const c=cellLocal(u,l,s);
-      const d=add(box(c.cw-0.025,c.y1-c.y0-0.025,u.d-0.06,new THREE.MeshStandardMaterial({color:'#dfe7ea',transparent:true,opacity:.55,roughness:.2})));
-      d.position.set(c.x,(c.y0+c.y1)/2,0.02); u.drawers[l+'-'+s]=d;
+      const c=cellLocal(u,l,s), n=u.cols||1, dw=c.cw/n, mat=new THREE.MeshStandardMaterial({color:'#dfe7ea',transparent:true,opacity:.55,roughness:.2});
+      for(let k=0;k<n;k++){
+        const d=add(box(dw-0.025,c.y1-c.y0-0.025,u.d-0.06,mat)); d.position.set(c.x-c.cw/2+dw*(k+.5),(c.y0+c.y1)/2,0.02);
+        if(u.cols&&!u.clear){const lip=add(box(dw-0.03,0.05,0.02,matBin)); lip.position.set(d.position.x,c.y1-0.04,u.d/2-0.02);}
+        if(!k)u.drawers[l+'-'+s]=d;
+      }
     }
   }else if(u.type==='spot'){
     if(u.floor){const f=add(box(u.w,0.02,u.d,new THREE.MeshStandardMaterial({color:'#5b5f63',roughness:.9})));f.position.y=0.01;}
@@ -690,13 +794,14 @@ function buildUnit(u){
     });
   }else{
     // black boltless rack: uprights, end braces, beams, decks
-    const pw=0.055;
-    for(const sx of[-1,1])for(const sz of[-1,1]){const p=add(box(pw,u.h,pw,matRack));p.position.set(sx*(u.w/2-pw/2),u.h/2,sz*(u.d/2-pw/2));}
-    for(const sx of[-1,1]){
+    const pw=0.055, matRack=u.color?M(u.color,{metalness:.45,roughness:.45}):matRackBase;
+    if(!u.shelfOnly)for(const sx of[-1,1])for(const sz of[-1,1]){const p=add(box(pw,u.h,pw,matRack));p.position.set(sx*(u.w/2-pw/2),u.h/2,sz*(u.d/2-pw/2));}
+    if(!u.shelfOnly)for(const sx of[-1,1]){
       for(let i=0;i<4;i++){const y0=0.15+i*(u.h-0.3)/4,y1=y0+(u.h-0.3)/4,len=Math.hypot(y1-y0,u.d-pw);
         const b=add(box(0.025,len,0.025,matRack));b.position.set(sx*(u.w/2-pw/2),(y0+y1)/2,0);b.rotation.x=(i%2?1:-1)*Math.atan2(u.d-pw,y1-y0);}
     }
-    for(const y of[...u.levels,u.h-0.03]){
+    if(u.shelfOnly)for(let i=0;i<=4;i++){const br=add(box(0.04,0.3,u.d-0.05,matRack));br.position.set(-u.w/2+0.05+i*(u.w-0.1)/4,u.levels[0]-0.16,-0.02);}
+    for(const y of u.shelfOnly?u.levels:[...u.levels,u.h-0.03]){
       const deck=add(box(u.w-0.02,0.018,u.d-0.02,matDeck));deck.position.y=y;
       for(const sz of[-1,1]){const bm=add(box(u.w,0.07,0.035,matRack));bm.position.set(0,y-0.02,sz*(u.d/2-0.017));}
     }
@@ -828,7 +933,7 @@ function moveCam(pos,target,dur=1000){
   if(reduce){camera.position.copy(pos);controls.target.copy(target);return;}
   tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:target,start:performance.now(),dur};
 }
-const OVER=[new THREE.Vector3(13,18,6.5),new THREE.Vector3(0,0,-9.2)];
+const OVER=[new THREE.Vector3(12,20,17),new THREE.Vector3(-2.6,0,-3.2)];
 const VIEWS={over:()=>moveCam(OVER[0].clone(),OVER[1].clone()),door:()=>moveCam(new THREE.Vector3(0,1.75,4.2),new THREE.Vector3(0,1.2,-6))};
 function focusCell(u,level,slot){
   const c=level?cellLocal(u,level,slot):{x:0,y0:0.9,y1:1.5};
@@ -1218,6 +1323,7 @@ const IMP_FIELDS=[['sku','מק״ט',/מק"?״?ט|מקט|sku|part|קוד|catalog/
 const BRAND_WORDS={IVECO:/iveco|איווקו|איבקו/i,DAF:/\bdaf\b|דאף|paccar/i,MAN:/\bman\b|מאן/i,HINO:/hino|הינו/i,ISUZU:/isuzu|איסוזו/i,JEEPRAM:/jeep|ג'?יפ|\bram\b|ראם/i,FIAT:/fiat|פיאט/i,TOYOTA:/toyota|טויוטה/i,VOLVO:/volvo|וולוו/i};
 const brandFrom=s=>Object.entries(BRAND_WORDS).find(([,re])=>re.test(s||''))?.[0]||null;
 function parseLoc(s){const t=String(s||'').trim();
+  for(const u of units)if(u.area&&u.type!=='spot'&&t.startsWith(u.id)){const m=t.slice(u.id.length).match(/^\s*-?\s*(\d)\s*(\S{0,4})$/);if(m&&+m[1]<=u.levels.length)return {unit:u.id,level:+m[1],slot:0,bin:(m[2]||'').toLowerCase()};}
   const sp=units.find(u=>u.type==='spot'&&u.id.toUpperCase()===t.replace(/\s+/g,' ').toUpperCase()); if(sp)return {unit:sp.id,level:1,slot:0,bin:''};
   const m=t.toUpperCase().match(/^([A-W])\s*-?\s*([1-4])\s*([A-Z]?\d{0,2})$/)||t.match(/^(ארון)\s*-?\s*([1-4])\s*([a-zA-Z]?\d{0,2})$/);if(!m)return null;
   const unit=m[1],u=unitById[unit],level=+m[2];
@@ -1362,9 +1468,10 @@ function homeHTML(){
   ${logEntries.length?`<div><h3>פעילות אחרונה <button data-act="log">הכל</button></h3>${logRows(logEntries.slice(0,5))}</div>`:''}
   <div><h3>איך קוראים מיקום</h3>
     <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
-    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W.</p></div>
+    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן: החלל המרכזי ליד המחשבים, ומחסן הקרטונים מאחורי הדלת הלבנה (מגירות לפי שורה, 1 = התחתונה).</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
-    ${units.filter(u=>u.type==='spot'||u.type==='cabinet').map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`;
+    ${units.filter(u=>(u.type==='spot'||u.type==='cabinet')&&!u.area).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>
+  ${['חלל מרכזי','מחסן קרטונים'].map(a=>`<div><h3>${a}</h3><div class="zones">${units.filter(u=>u.area===a).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`).join('')}`;
 }
 function resultsHTML(){
   const list=state.list||[], isSearch=state.listTitle==='search', notFound=!list.length&&isSearch;
@@ -1405,11 +1512,11 @@ function unitHTML(){
       const on=sel&&sel.valid&&sel.level===l&&sel.slot===s;
       cells.push(`<div class="cell${on?' on':''}"><span>${u.slots>1?LETTERS[s]:''}</span>${here.map(i=>`<button class="it${sel===i?' on':''}" data-sku="${esc(i.key)}" ${cssC(i.brand)} title="${esc(i.name)}"><b>${esc(i.name)}</b><span class="code">${esc(i.sku)}</span></button>`).join('')}</div>`);
     }
-    lv.push(`<div class="lvl${sel&&sel.valid&&sel.level===l?' on':''}"><div class="lvl-n"><b>${l}</b>קומה</div><div class="cells" style="--n:${u.slots}">${cells.join('')}</div></div>`);
+    lv.push(`<div class="lvl${sel&&sel.valid&&sel.level===l?' on':''}"><div class="lvl-n"><b>${l}</b>${u.type==='drawers'?'שורה':'קומה'}</div><div class="cells" style="--n:${u.slots}">${cells.join('')}</div></div>`);
   }
   const count=items.filter(i=>i.valid&&i.unit===u.id).length;
   return `<button class="back" data-home>→ חזרה</button>${card}
-  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.type==='spot'?esc(u.id):u.type==='cabinet'?'ארון':'מדף <span class="code">'+u.id+'</span>'}</h2></div>
+  <div><p class="eyebrow">${where(u)} · ${count} פריטים</p><h2>${u.type==='spot'?esc(u.id):u.title?esc(u.title):u.type==='cabinet'?'ארון':'מדף <span class="code">'+u.id+'</span>'}</h2></div>
   <div class="shelf">${lv.join('')}</div>
   ${edit&&!sel?`<button class="btn" data-act="newhere">+ הוספת פריט למדף הזה</button>`:''}`;
 }
@@ -1426,7 +1533,7 @@ function formHTML(){
     <div class="field"><span class="lab">יצרן</span><div class="seg brands">${Object.entries(BRANDS).map(([k,b])=>`<button type="button" data-brand="${k}" aria-pressed="${f.brand===k}" style="--c:${b.c}"><i></i>${b.label}</button>`).join('')}</div></div>
     <div class="field"><label for="f_unit">מדף</label><select id="f_unit"><option value="">בחר מדף…</option>${groups.map(([s,t])=>`<optgroup label="${t}">${units.filter(x=>x.side===s).map(x=>`<option value="${x.id}" ${x.id===f.unit?'selected':''}>${x.id}</option>`).join('')}</optgroup>`).join('')}</select>
       <p class="hint">אפשר גם ללחוץ על המדף במודל.</p></div>
-    ${u&&u.type!=='spot'?`<div class="field"><span class="lab">קומה (1 = התחתונה)</span><div class="seg">${u.levels.map((_,i)=>`<button type="button" data-level="${i+1}" aria-pressed="${f.level===i+1}">${i+1}</button>`).join('')}</div></div>
+    ${u&&u.type!=='spot'?`<div class="field"><span class="lab">${u.type==='drawers'?'שורה':'קומה'} (1 = התחתונה)</span><div class="seg">${u.levels.map((_,i)=>`<button type="button" data-level="${i+1}" aria-pressed="${f.level===i+1}">${i+1}</button>`).join('')}</div></div>
     <div class="field"><label for="f_bin">ארגז (לא חובה)</label><input type="text" id="f_bin" class="code" value="${esc(f.bin||'')}" placeholder="למשל b5" autocomplete="off"></div>
     <div class="preview"><span class="hint">המיקום:</span><span class="code">${locOf(u.id,f.level,f.bin)}</span></div>`:''}
     <div class="field"><label for="f_qty">כמות במלאי</label><div class="stepper" style="align-self:flex-start"><button type="button" data-act="fdec" aria-label="פחות">−</button><input id="f_qty" type="number" inputmode="numeric" min="0" value="${esc(f.qty)}"><button type="button" data-act="finc" aria-label="יותר">+</button></div></div>
