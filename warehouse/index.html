@@ -451,11 +451,11 @@ const ANX={cx0:-3.6,cx1:1.4,cz0:0.6,cz1:4.6, kx0:-3.8,kx1:0.8,kz0:4.6,kz1:7.9, d
   drawers('מגירות שקופות','המגירות השקופות ליד הדלת הלבנה',ANX.cx0+0.17,3.7,Math.PI/2,1.1,0.8,6,6,{clear:true,deco:true});
   // carton room
   const far=ANX.kz1-0.09, dw=ANX.kz0+0.09;
-  rack('מדף גדול','המדף השחור הגדול',-2.45,far-0.3,Math.PI,2.3,0.6,2.0,[0.1,0.55,1.0,1.45],{deco:true});
-  rack('בלונים','מדף הבלונים',-0.05,far-0.25,Math.PI,1.5,0.5,1.9,[0.1,0.55,1.0,1.45],{deco:true});
-  rack('מדף קרטונים','מדף הקרטונים באמצע',-0.3,6.35,0,1.9,0.6,2.0,[0.1,0.55,1.0,1.45],{deco:true});
+  rack('ב','מדף ב · המדף השחור הגדול, ליד הכריות אוויר',-2.45,far-0.3,Math.PI,2.3,0.6,2.0,[0.1,0.55,1.0,1.45]);
+  rack('א','מדף א · הכריות אוויר',-0.05,far-0.25,Math.PI,1.5,0.5,1.9,[0.1,0.55,1.0,1.45]);
+  rack('ג','מדף ג · מול הכריות אוויר, באמצע החדר',-0.3,6.35,0,1.9,0.6,2.0,[0.1,0.55,1.0,1.45]);
   rack('מדף כחול','המדף הכחול',-1.5,dw+0.28,0,1.5,0.55,2.2,[0.08,0.5,0.93,1.36,1.79],{color:'#2a52b8',deco:true});
-  rack('מדף עליון','המדף העליון מעל הדלת',-1.45,dw+0.25,0,4.5,0.5,2.75,[2.35],{color:'#2a52b8',shelfOnly:true,deco:true});
+  rack('ד','מדף ד · הקרטונים הגדולים מעל הדלת',-1.45,dw+0.25,0,4.5,0.5,2.75,[2.35],{color:'#2a52b8',shelfOnly:true});
 }
 // Only the locations the storekeeper names are counted; the other furniture in the front rooms is just drawn.
 const decoUnits=units.filter(u=>u.deco); for(const u of decoUnits)units.splice(units.indexOf(u),1);
@@ -475,7 +475,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29i';
+const BUILD='2026-12-29j';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -681,7 +681,7 @@ function buildDeco(){
     P(g,box(0.4,0.42,0.4,M('#c79a5c')),0.55,0.97,0.45); }
   // the far wall: bubble-wrap sacks between the big rack and the air springs rack, boxes stacked up to the ceiling
   { const g=R(-1.05,ANX.kz1-0.4,0); for(const [x,z,h] of[[0,-0.1,1.1],[0.15,0.15,0.9],[-0.05,0.3,0.7]])P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.25,h,10),M('#eef0f2',{transparent:true,opacity:.85,roughness:.3})),x,h/2,z); }
-  { const big=decoById['מדף גדול'], air=decoById['בלונים'], mid=decoById['מדף קרטונים'];
+  { const big=unitById['ב'], air=unitById['א'], mid=unitById['ג'];
     for(const [u,seed,mh] of[[big,5,0.5],[air,9,0.75],[mid,13,0.4]]){const g=R(u.x,u.z,u.rot); boxes(g,-u.w/2+0.05,u.w/2-0.05,u.h+0.01,0,u.d-0.05,seed,mh);} }
   // the drum on a box at the end of the carton rack, by the open floor
   { const g=R(-1.55,6.35,0); P(g,box(0.5,0.45,0.45,M('#b98a52')),0,0.23,0);
@@ -1474,7 +1474,7 @@ function homeHTML(){
   ${logEntries.length?`<div><h3>פעילות אחרונה <button data-act="log">הכל</button></h3>${logRows(logEntries.slice(0,5))}</div>`:''}
   <div><h3>איך קוראים מיקום</h3>
     <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
-    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן, בחלל המרכזי: מנורות (בקיר ליד הכניסה למחסן הגדול) וחיבורים מהירים (ליד המחשב). מגירות לפי שורה, 1 = התחתונה.</p></div>
+    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן, בחלל המרכזי: מנורות (בקיר ליד הכניסה למחסן הגדול) וחיבורים מהירים (ליד המחשב), מגירות לפי שורה, 1 = התחתונה. במחסן הקרטונים: א הכריות אוויר, ב לידו, ג מולו, ד הקרטונים מעל הדלת.</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
     ${units.filter(u=>(u.type==='spot'||u.type==='cabinet')&&!u.area).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>
   ${['חלל מרכזי','מחסן קרטונים'].filter(a=>units.some(u=>u.area===a)).map(a=>`<div><h3>${a}</h3><div class="zones">${units.filter(u=>u.area===a).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`).join('')}`;
@@ -1528,7 +1528,7 @@ function unitHTML(){
 }
 function formHTML(){
   const f=state.form, u=unitById[f.unit];
-  const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון'],['S','אזורים נוספים']];
+  const groups=[['L','צד שמאל'],['R','צד ימין'],['C','ארון'],['S','אזורים נוספים'],['K','לפני המחסן']];
   const dup=f.mode==='add'&&f.sku.trim()&&byKey[fKey(f)];
   return `<button class="back" data-act="cancel">→ ביטול</button>
   <div><p class="eyebrow">${f.mode==='add'?'פריט חדש':'עריכת פריט'}</p><h2>${f.mode==='add'?'הוספה למלאי':`<span class="code">${esc(f.sku)}</span>`}</h2></div>
