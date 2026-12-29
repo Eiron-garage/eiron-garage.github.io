@@ -446,7 +446,7 @@ const ANX={cx0:-3.6,cx1:1.4,cz0:0.6,cz1:4.6, kx0:-3.8,kx1:0.8,kz0:4.6,kz1:7.9, d
     units.push({id,title,area:C,side:'K',type:'drawers',x,z,rot,w,d:0.3,h:base+rows*rh+0.04,levels,slots:1,cols,...extra});};
   const floorSpot=(id,label,area,x,z,rot,w,d)=>units.push({id,label,area,side:'S',type:'spot',floor:true,x,z,rot,w,d,h:0.12,levels:[0.01],slots:1});
   // central room
-  drawers('קיר שקיות','קיר השקיות',-1.6,ANX.cz0+0.17,0,1.2,0.75,5,4,{baseColor:'#c9b48e',deco:true});
+  drawers('מנורות','המנורות, בקיר ליד הכניסה למחסן הגדול',-1.75,ANX.cz0+0.17,0,1.5,0.55,7,10,{baseColor:'#c9b48e',clear:true});
   drawers('חיבורים מהירים','החיבורים המהירים, בין המחשב לכניסה לחדר הקטן',-1.75,ANX.cz1-0.17,Math.PI,1.6,0.85,6,10,{baseColor:'#2b2624'});
   drawers('מגירות שקופות','המגירות השקופות ליד הדלת הלבנה',ANX.cx0+0.17,3.7,Math.PI/2,1.1,0.8,6,6,{clear:true,deco:true});
   // carton room
@@ -475,7 +475,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29g';
+const BUILD='2026-12-29h';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -1468,7 +1468,7 @@ function homeHTML(){
   ${logEntries.length?`<div><h3>פעילות אחרונה <button data-act="log">הכל</button></h3>${logRows(logEntries.slice(0,5))}</div>`:''}
   <div><h3>איך קוראים מיקום</h3>
     <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
-    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן, בחלל המרכזי ליד המחשבים: חיבורים מהירים (לפי שורה, 1 = התחתונה).</p></div>
+    <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן, בחלל המרכזי: מנורות (בקיר ליד הכניסה למחסן הגדול) וחיבורים מהירים (ליד המחשב). מגירות לפי שורה, 1 = התחתונה.</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
     ${units.filter(u=>(u.type==='spot'||u.type==='cabinet')&&!u.area).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>
   ${['חלל מרכזי','מחסן קרטונים'].filter(a=>units.some(u=>u.area===a)).map(a=>`<div><h3>${a}</h3><div class="zones">${units.filter(u=>u.area===a).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`).join('')}`;
