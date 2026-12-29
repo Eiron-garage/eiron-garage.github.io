@@ -426,6 +426,8 @@ const backZ=BACK_IN-0.69+1.2, WALL_X_PRE=AISLE/2+RL+0.45;
   spot('רצועות E','רצועות על הלוח ליד מדף E',-(AISLE/2+RL+0.3),E.z+(Math.abs(E.rot)<0.1?1:-1)*(RD/2+SIDE_AISLE/2),Math.PI/2,1.0,2.0); // on the wall in the strip in front of E, not behind the rack
   spot('רצועות W','רצועות מעל הכיור ליד מדף W',WALL_X_PRE-0.05,W.z+RD+0.7,-Math.PI/2,1.2,2.0);
 }
+// Rack X: the black metal rack by W (mixed MAN / IVECO), against the entrance wall on the right, like A on the left.
+{ const X_LEN=2.4; units.push({id:'X',side:'R',row:0,face:0,single:true,type:'rack',x:WALL_X_PRE-0.09-X_LEN/2-0.35,z:A_Z,rot:Math.PI,w:X_LEN,d:RD,h:2.2,levels:RACK_LEVELS,slots:1,binLevels:[],flip:false}); }
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
 const SIDE_HE={S:'אזורים נוספים',L:'צד שמאל',R:'צד ימין',B:'קיר אחורי',M:'ארון מגירות',C:'ארון בכניסה מימין'};
 const locFull=(it,u)=>`${u.type==='spot'?esc(u.label):u.type==='cabinet'?'ארון':'מדף '+u.id} · קומה ${it.level}${it.bin?' · ארגז '+esc(it.bin):''}`;
@@ -441,7 +443,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29b';
+const BUILD='2026-12-29c';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
