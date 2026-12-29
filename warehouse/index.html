@@ -458,6 +458,8 @@ const ANX={cx0:-3.6,cx1:1.4,cz0:0.6,cz1:4.6, kx0:-3.8,kx1:0.8,kz0:4.6,kz1:7.9, d
   rack('ד','מדף ד · הקרטונים הגדולים מעל הדלת',-1.45,dw+0.25,0,4.5,0.5,2.75,[2.35],{color:'#2a52b8',shelfOnly:true});
 }
 // Only the locations the storekeeper names are counted; the other furniture in the front rooms is just drawn.
+// The outside store (brakes) is a count location only: nothing of it is drawn in the model, it is kept far off to the side.
+units.push({id:'ברקסים מחסן חוץ',label:'ברקסים · מחסן חוץ',side:'S',type:'spot',floor:true,hidden:true,x:0,z:-80,rot:0,w:0.5,d:0.5,h:0.12,levels:[0.01],slots:1});
 const decoUnits=units.filter(u=>u.deco); for(const u of decoUnits)units.splice(units.indexOf(u),1);
 const decoById=Object.fromEntries(decoUnits.map(u=>[u.id,u]));
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
@@ -475,7 +477,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29j';
+const BUILD='2026-12-29k';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -828,6 +830,7 @@ function buildUnit(u){
     }
   }
   if(u.deco){g.traverse(m=>{m.userData.unit=null;});return;}
+  if(u.hidden)g.visible=false;
   u.content=new THREE.Group(); g.add(u.content);
   const cv=document.createElement('canvas'); cv.width=256; cv.height=112; u.signCanvas=cv;
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; u.signTex=t;
@@ -1476,7 +1479,7 @@ function homeHTML(){
     <div class="key"><div><b>F</b><span>מדף</span></div><div><b>3</b><span>קומה מלמטה</span></div><div><b>b5</b><span>ארגז (אם יש)</span></div></div>
     <p class="small-muted">המדפים A עד N בצד שמאל מהכניסה, O עד W בצד ימין (O בסוף המחסן). קומה 1 היא התחתונה. מקומות נוספים: ארון משמאל לכניסה, רצועות A-B, רצועות N-O, רצפה N-O, רצועות E, רצועות W. לפני המחסן, בחלל המרכזי: מנורות (בקיר ליד הכניסה למחסן הגדול) וחיבורים מהירים (ליד המחשב), מגירות לפי שורה, 1 = התחתונה. במחסן הקרטונים: א הכריות אוויר, ב לידו, ג מולו, ד הקרטונים מעל הדלת.</p></div>
   <div><h3>אזורים במחסן</h3><div class="zones">${Object.entries(zones).map(([b,ids])=>`<button class="zone" data-unit="${ids[0]}" ${cssC(b)}><i></i>${BRANDS[b].label}<span class="code">${ids.length>1?ids[0]+'…':ids[0]}</span></button>`).join('')}
-    ${units.filter(u=>(u.type==='spot'||u.type==='cabinet')&&!u.area).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>
+    ${units.filter(u=>(u.type==='spot'||u.type==='cabinet')&&!u.area&&!u.hidden).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>
   ${['חלל מרכזי','מחסן קרטונים'].filter(a=>units.some(u=>u.area===a)).map(a=>`<div><h3>${a}</h3><div class="zones">${units.filter(u=>u.area===a).map(u=>`<button class="zone" data-unit="${esc(u.id)}" ${cssC('GEN')}><i></i>${esc(u.id)}</button>`).join('')}</div></div>`).join('')}`;
 }
 function resultsHTML(){
@@ -1748,7 +1751,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return; down=null;
   const r=canvas.getBoundingClientRect(); ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
-  const hit=ray.intersectObjects(units.map(u=>u.group),true).find(h=>h.object.isMesh&&h.object.userData.unit);
+  const hit=ray.intersectObjects(units.filter(u=>!u.hidden).map(u=>u.group),true).find(h=>h.object.isMesh&&h.object.userData.unit);
   if(!hit)return; const {item,unit}=hit.object.userData;
   if(state.view==='form'){
     const f=state.form; f.unit=unit.id;
