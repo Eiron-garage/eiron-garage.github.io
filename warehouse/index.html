@@ -475,7 +475,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29h';
+const BUILD='2026-12-29i';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
@@ -653,7 +653,7 @@ function buildDeco(){
   { const g=R(-0.2,ANX.cz1-0.4,Math.PI);
     P(g,box(1.3,0.04,0.7,M('#3b3532',{roughness:.6})),0,0.76,0); P(g,box(0.05,0.74,0.65,blk),0.62,0.37,0); P(g,box(0.45,0.74,0.6,wood),-0.4,0.37,0);
     screen(g,0.3,0.78,-0.22,0); P(g,box(0.3,0.36,0.32,M('#8d9094')),-0.25,0.96,-0.15); P(g,box(0.25,0.3,0.28,M('#e8e2cf')),-0.5,0.93,-0.15);
-    chair(g,-0.1,0.75,Math.PI); P(g,box(0.4,0.5,0.08,M('#1d1e22')),-0.1,0.85,0.98);
+    chair(g,0.35,0.75,Math.PI); P(g,box(0.4,0.5,0.08,M('#1d1e22')),0.35,0.85,0.98);
     const clock=P(g,new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.05,28),M('#5a1f1c')),-0.75,2.0,-0.33); clock.rotation.x=Math.PI/2;
     const face=P(g,new THREE.Mesh(new THREE.CircleGeometry(0.2,28),M('#f6f4ee')),-0.75,2.0,-0.30); face.rotation.y=Math.PI;
     P(g,box(1.0,0.8,0.02,M('#b88d5a')),0.35,1.75,-0.34); }
@@ -697,7 +697,7 @@ function buildDeco(){
 // takes a box and runs out again. Only for looks (clicks pass through them).
 function makeWorkers(){
   const racks=units.filter(u=>u.type==='rack'&&!u.area);
-  const mk=(name,shirt,pants,delay)=>{
+  const mk=(name,shirt,pants,delay,seat,face,lane)=>{
     const g=new THREE.Group(); g.visible=false; scene.add(g);
     const skin=M('#e0b48c',{roughness:.7}), sh=M(shirt,{roughness:.7}), pa=M(pants,{roughness:.8});
     // round and chubby: a big belly, a big head, short legs
@@ -728,17 +728,20 @@ function makeWorkers(){
     const tagTex=canvasTex(256,64,(x,w,h)=>{x.fillStyle='rgba(20,20,20,.85)';x.beginPath();x.roundRect(4,4,w-8,h-8,18);x.fill();
       x.fillStyle='#f5c518';x.font='bold 36px Heebo, Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(name,w/2,h/2+2);});
     const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,depthTest:false,transparent:true})); tag.scale.set(0.9,0.22,1); tag.position.y=1.12; tag.renderOrder=9; g.add(tag);
-    return {g,legs,arms,crate,tip,puffs,path:null,next:performance.now()+delay};
+    g.visible=true; g.position.set(seat[0],0,seat[1]); g.rotation.y=face;
+    return {g,legs,arms,crate,tip,puffs,path:null,next:performance.now()+delay,seat,face,lane,sit:true};
   };
-  const ws=[mk('שגיא','#0b8a3e','#f4f4f2',4000),mk('דניאל','#f6cf16','#151515',13000)]; // green shirt (Maccabi Haifa colours), yellow shirt with black shorts (Beitar Jerusalem colours)
+  // each one has his own seat at a computer: Sagi at the main desk by the window, Daniel at the desk under the clock
+  const ws=[mk('שגיא','#0b8a3e','#f4f4f2',4000,[0.03,3.55],Math.PI/2,0.35),mk('דניאל','#f6cf16','#151515',11000,[-0.55,3.45],0,-0.35)]; // green shirt (Maccabi Haifa colours), yellow shirt with black shorts (Beitar Jerusalem colours)
   ws.racks=racks; return ws;
 }
 function planTrip(w,racks,now){
   const u=racks[Math.floor(Math.random()*racks.length)];
   const dir=Math.abs(u.rot)<0.1?1:-1, fz=u.z+dir*(RD/2+0.42);            // the strip in front of the rack's face
-  const lane=(u.x<0?-1:1)*0.35, sx=u.x+(Math.random()-.5)*Math.max(0,u.w-0.8);
-  const pts=[[lane,1.6],[lane,0.5],[lane,fz],[sx,fz],[sx,fz,'take'],[lane,fz],[lane,0.5],[lane,1.6]];
-  w.path=pts.map(p=>new THREE.Vector3(p[0],0,p[1])); w.acts=pts.map(p=>p[2]); w.i=0; w.wait=0; w.last=now; w.crate.visible=false; w.g.visible=true;
+  const lane=(u.x<0?-1:1)*0.35, sx=u.x+(Math.random()-.5)*Math.max(0,u.w-0.8), [cx,cz]=w.seat, mid=[w.lane,2.5];
+  // get up from the computer, out through the brown door into the warehouse, take the goods, back to the chair
+  const pts=[[cx,cz],mid,[w.lane,1.6],[lane,0.5],[lane,fz],[sx,fz],[sx,fz,'take'],[lane,fz],[lane,0.5],[w.lane,1.6],mid,[cx,cz]];
+  w.path=pts.map(p=>new THREE.Vector3(p[0],0,p[1])); w.acts=pts.map(p=>p[2]); w.i=0; w.wait=0; w.last=now; w.crate.visible=false; w.sit=false;
   w.g.position.copy(w.path[0]);
 }
 function stepWorkers(ws,now){
@@ -747,10 +750,13 @@ function stepWorkers(ws,now){
       w.tip.material.color.setHSL(0.04,1,0.45+0.15*Math.sin(now/300));
       w.puffs.forEach((m,i)=>{const t=((now/1400)+i/3)%1; m.position.set(0.1+t*0.05,0.78+t*0.35,0.22+t*0.03); m.scale.setScalar(0.6+t*1.6); m.material.opacity=.45*(1-t);});
     }
-    if(!w.path){ if(now>=w.next)planTrip(w,ws.racks,now); continue; }
+    if(!w.path){ // sitting at the computer, typing
+      if(w.sit){ w.g.position.set(w.seat[0],0.27,w.seat[1]); w.g.rotation.y=w.face; w.g.children[0].rotation.z=0;
+        w.legs.forEach(l=>l.rotation.x=-1.45); w.arms.forEach((a,k)=>a.rotation.x=-1.0+0.12*Math.sin(now/110+k*1.7)); }
+      if(now>=w.next)planTrip(w,ws.racks,now); continue; }
     const dt=Math.min(0.05,(now-w.last)/1000); w.last=now;
     if(w.wait>0){ w.wait-=dt; w.legs.forEach(l=>l.rotation.x=0); w.arms.forEach(a=>a.rotation.x=-0.9); w.g.position.y=0; if(w.wait<=0)w.crate.visible=true; continue; }
-    const tgt=w.path[w.i+1]; if(!tgt){ w.path=null; w.g.visible=false; w.next=now+8000+Math.random()*22000; continue; }
+    const tgt=w.path[w.i+1]; if(!tgt){ w.path=null; w.sit=true; w.crate.visible=false; w.next=now+7000+Math.random()*14000; continue; }
     const d=tgt.clone().sub(w.g.position); d.y=0; const dist=d.length(), step=2.4*dt;
     if(dist>1e-3) w.g.rotation.y=Math.atan2(d.x,d.z);
     if(dist<=step){ w.g.position.x=tgt.x; w.g.position.z=tgt.z; w.i++; if(w.acts[w.i]==='take')w.wait=1.2; }
