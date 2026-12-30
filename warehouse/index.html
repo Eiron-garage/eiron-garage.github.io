@@ -460,6 +460,7 @@ const ANX={cx0:-3.6,cx1:1.4,cz0:0.6,cz1:4.6, kx0:-3.8,kx1:0.8,kz0:4.6,kz1:7.9, d
 // Only the locations the storekeeper names are counted; the other furniture in the front rooms is just drawn.
 // The outside store (brakes) is a count location only: nothing of it is drawn in the model, it is kept far off to the side.
 units.push({id:'ברקסים מחסן חוץ',label:'ברקסים · מחסן חוץ',side:'S',type:'spot',floor:true,hidden:true,x:0,z:-80,rot:0,w:0.5,d:0.5,h:0.12,levels:[0.01],slots:1});
+units.push({id:'שמנים מחסן חוץ',label:'שמנים · מחסן חוץ',side:'S',type:'spot',floor:true,hidden:true,x:2,z:-80,rot:0,w:0.5,d:0.5,h:0.12,levels:[0.01],slots:1});
 const decoUnits=units.filter(u=>u.deco); for(const u of decoUnits)units.splice(units.indexOf(u),1);
 const decoById=Object.fromEntries(decoUnits.map(u=>[u.id,u]));
 const unitById=Object.fromEntries(units.map(u=>[u.id,u]));
@@ -477,7 +478,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fKey=f=>itemKey(f.sku.trim(),f.unit?locOf(f.unit,f.level,(f.bin||'').trim().toLowerCase()):'');
 const itemKey=(sku,loc)=>keyOf(loc?`${sku}@${loc}`:sku); // the same part number on two shelves is two records
 // new version on the site? reload by itself (iPhone keeps an old copy for up to 10 minutes)
-const BUILD='2026-12-29k';
+const BUILD='2026-12-30a';
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD&&!(document.getElementById('scanManual')?.value))location.reload();}catch{}
